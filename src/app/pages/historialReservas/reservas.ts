@@ -7,6 +7,7 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
 import { I18nService } from '../../services/i18n';
 import type { TranslationKey } from '../../i18n/es';
 import { Checkinonline } from '../check-in-online/check-in-online';
+import { MillasService } from '../../services/millas-service';
 import { DatePickerDirective } from '../../components/date-picker/date-picker';
 
 const ESTADOS_ACTIVOS: EstadoReserva[] = ['CONFIRMADO', 'PROCESANDO', 'ACTIVO'];
@@ -39,7 +40,11 @@ const MOTIVOS_CANCELACION: Record<string, TranslationKey> = {
 })
 export class Reservas implements OnInit {
   private readonly reservaService = inject(ReservaService);
+  private readonly millasService = inject(MillasService);
   protected readonly i18n = inject(I18nService);
+  
+  // Saldo de millas para la tarjeta de estadísticas (SCRUM-75). null = no se pudo cargar.
+  protected readonly saldoMillas = signal<number | null>(null);
 
   private readonly detalle = viewChild.required<ElementRef<HTMLDialogElement>>('detalle');
 
@@ -156,6 +161,14 @@ export class Reservas implements OnInit {
 
   ngOnInit(): void {
     this.cargarReservas();
+    this.cargarMillas();
+  }
+
+  private cargarMillas(): void {
+    this.millasService.obtenerMisMillas().subscribe({
+      next: (millas) => this.saldoMillas.set(millas.saldo),
+      error: () => this.saldoMillas.set(null),
+    });
   }
 
   protected cargarReservas(): void {

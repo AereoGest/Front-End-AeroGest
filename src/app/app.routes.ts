@@ -23,13 +23,13 @@ import { PasajesAdmin } from './pages/Admin/pasajes-admin/pasajes-admin';
 import { AdminPanel } from './pages/Admin/admin-panel/admin-panel';
 import { Favoritos } from './pages/favoritos/favoritos';
 import { CheckinMostrador} from './pages/check-in-mostrador/check-in-mostrador';
-import { AsignacionService } from './services/asignacion-service';
 import { MisAsignaciones } from './pages/mis-asignaciones/mis-asignaciones';
 import { AsignacionesAdmin } from './pages/Admin/asignaciones-admin/asignaciones-admin';
 import { UsuariosAdmin } from './pages/Admin/usuarios-admin/usuarios-admin';
 import { VentasAdmin } from './pages/Admin/ventas-admin/ventas-admin';
 import { AeropuertosAdmin } from './pages/Admin/aeropuertos-admin/aeropuertos-admin';
 import { Settings } from './pages/settings/settings';
+import { MisMillas } from './pages/mis-millas/mis-millas';
 
 export const routes: Routes = [
     { path: "", component: Home },
@@ -52,6 +52,7 @@ export const routes: Routes = [
     { path: "checkoutReserva", component: Reserva, canActivate: [authGuard] },
     {path: "checkoutReserva/pago", component: Pago, canActivate: [checkoutPagoGuard, authGuard] },
     { path: "reservas", component: Reservas, canActivate: [authGuard] },
+    { path: "millas", component: MisMillas, canActivate: [authGuard] },
     { path: "mis-reservas", redirectTo: "reservas" },
     { path: "misReservas", redirectTo: "reservas" },
     { path: "carrito", component: MiCarrito, canActivate: [authGuard] },

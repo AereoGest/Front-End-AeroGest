@@ -1,0 +1,127 @@
+/* Solo se usan las variables globales de styles.css. */
+:host {
+  display: block;
+}
+
+.millas-page {
+  padding: clamp(32px, 6vw, 72px) 0;
+}
+
+.millas-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.millas-subtitulo {
+  color: var(--text-muted);
+}
+
+/* ── Saldo ── */
+.saldo-card {
+  display: grid;
+  gap: 6px;
+  padding: 28px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-strong);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-sm);
+}
+.saldo-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-inverse-muted);
+}
+.saldo-valor {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 7vw, 56px);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.saldo-equivale {
+  color: var(--text-inverse-muted);
+}
+.saldo-reglas {
+  display: grid;
+  gap: 4px;
+  margin: 14px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-inverse-muted);
+}
+
+/* ── Historial ── */
+.historial {
+  margin-top: 36px;
+}
+.historial-titulo {
+  margin-bottom: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.movimientos {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+.movimiento {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+.movimiento--suma {
+  border-left-color: var(--success);
+}
+.movimiento--resta {
+  border-left-color: var(--danger);
+}
+.movimiento-info,
+.movimiento-montos {
+  display: grid;
+  gap: 2px;
+}
+.movimiento-info small,
+.movimiento-montos small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.movimiento-montos {
+  justify-items: end;
+  text-align: right;
+}
+.movimiento-cantidad {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+}
+.movimiento--suma .movimiento-cantidad {
+  color: var(--success);
+}
+.movimiento--resta .movimiento-cantidad {
+  color: var(--danger);
+}
+
+.estado-lista {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--text-muted);
+}
+.estado-lista.error {
+  color: var(--danger);
+}
+.estado-lista .btn {
+  margin-top: 12px;
+}

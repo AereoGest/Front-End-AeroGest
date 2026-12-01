@@ -1,0 +1,57 @@
+<section class="millas-page" aria-labelledby="millas-titulo">
+  <div class="container">
+    <header class="millas-header">
+      <div>
+        <h1 class="section-title" id="millas-titulo">{{ 'miles.title' | translate }}</h1>
+        <p class="millas-subtitulo">{{ 'miles.subtitle' | translate }}</p>
+      </div>
+      <a routerLink="/vuelos" class="btn btn-dark">{{ 'miles.useThem' | translate }}</a>
+    </header>
+
+    @if (cargando()) {
+      <p class="estado-lista" role="status">{{ 'miles.loading' | translate }}</p>
+    } @else if (error()) {
+      <div class="estado-lista error" role="alert">
+        <p>{{ error() }}</p>
+        <button type="button" class="btn btn-dark" (click)="cargar()">{{ 'miles.retry' | translate }}</button>
+      </div>
+    } @else if (millas(); as m) {
+      <article class="saldo-card">
+        <span class="saldo-label">{{ 'miles.balance' | translate }}</span>
+        <strong class="saldo-valor">{{ formatearNumero(m.saldo) }}</strong>
+        <span class="saldo-equivale">{{ 'miles.worth' | translate: { amount: valorEnPesos(m) } }}</span>
+        <ul class="saldo-reglas">
+          <li>{{ 'miles.ruleEarn' | translate: { pesos: m.pesosPorMillaGanada } }}</li>
+          <li>{{ 'miles.ruleRedeem' | translate: { pesos: m.pesosPorMillaCanjeada } }}</li>
+          <li>{{ 'miles.ruleCancel' | translate }}</li>
+        </ul>
+      </article>
+
+      <section class="historial" aria-labelledby="historial-titulo">
+        <h2 id="historial-titulo" class="historial-titulo">{{ 'miles.history' | translate }}</h2>
+
+        @if (m.movimientos.length === 0) {
+          <p class="estado-lista">{{ 'miles.noMovements' | translate }}</p>
+        } @else {
+          <ul class="movimientos">
+            @for (mov of m.movimientos; track mov.id) {
+              <li class="movimiento" [class.movimiento--suma]="mov.cantidad >= 0" [class.movimiento--resta]="mov.cantidad < 0">
+                <div class="movimiento-info">
+                  <strong>{{ tipoKey(mov.tipo) | translate }}</strong>
+                  <small>
+                    {{ formatearFecha(mov.fecha) }}
+                    @if (mov.codigoReserva) { · {{ mov.codigoReserva }} }
+                  </small>
+                </div>
+                <div class="movimiento-montos">
+                  <span class="movimiento-cantidad">{{ formatearCantidad(mov) }}</span>
+                  <small>{{ 'miles.balanceAfter' | translate: { n: formatearNumero(mov.saldoResultante) } }}</small>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  </div>
+</section>

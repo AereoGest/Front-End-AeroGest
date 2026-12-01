@@ -17,6 +17,13 @@
         <dt>{{ 'myBookings.completedFlights' | translate }}</dt>
         <dd>{{ vuelosCompletados() }}</dd>
       </div>
+            @if (saldoMillas() !== null) {
+        <div class="stat animate delay-2">
+          <dt>{{ 'myBookings.miles' | translate }}</dt>
+          <dd>{{ saldoMillas()!.toLocaleString('es-AR') }}</dd>
+          <a routerLink="/millas" class="stat-link">{{ 'miles.viewHistory' | translate }}</a>
+        </div>
+      }
     </dl>
 
     <nav class="search-card-header" aria-label="Tipo de reservas">
