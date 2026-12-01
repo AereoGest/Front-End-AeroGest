@@ -1,4 +1,4 @@
-/* Solo se usan las variables globales de styles.css. */
+/* Solo se usan las variables globales de styles.css (funciona en tema claro y oscuro). */
 :host {
   display: block;
 }
@@ -10,88 +10,210 @@
 .millas-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 28px;
 }
 .millas-subtitulo {
+  margin-top: 6px;
   color: var(--text-muted);
 }
 
 /* ── Saldo ── */
 .saldo-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: grid;
-  gap: 6px;
-  padding: 28px;
+  gap: 8px;
+  align-content: center;
+  padding: clamp(24px, 4vw, 36px);
   border-radius: var(--radius-lg);
-  background: var(--surface-strong);
+  background: var(--hero-bg, var(--surface-strong));
   color: var(--text-inverse);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
+  animation: aparecer 0.4s ease both;
+}
+/* Círculos de luz decorativos */
+.saldo-card::before,
+.saldo-card::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.saldo-card::before {
+  top: -110px;
+  right: -70px;
+  width: 260px;
+  height: 260px;
+  background: radial-gradient(circle, rgba(60, 165, 227, 0.35), transparent 70%);
+}
+.saldo-card::after {
+  bottom: -90px;
+  left: 30%;
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.1), transparent 70%);
 }
 .saldo-label {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-inverse-muted);
 }
 .saldo-valor {
   font-family: var(--font-display);
-  font-size: clamp(40px, 7vw, 56px);
+  font-size: clamp(44px, 8vw, 68px);
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 .saldo-equivale {
-  color: var(--text-inverse-muted);
+  justify-self: start;
+  margin-top: 4px;
+  padding: 5px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-inverse);
 }
 .saldo-reglas {
   display: grid;
-  gap: 4px;
-  margin: 14px 0 0;
-  padding-left: 18px;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 16px 18px;
+  list-style: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.08);
   font-size: 13px;
+  line-height: 1.45;
   color: var(--text-inverse-muted);
+}
+.saldo-reglas li {
+  position: relative;
+  padding-left: 20px;
+}
+.saldo-reglas li::before {
+  content: '';
+  position: absolute;
+  top: 0.45em;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand-blue);
+  box-shadow: 0 0 0 3px rgba(60, 165, 227, 0.25);
+}
+@media (min-width: 760px) {
+  .saldo-card {
+    grid-template-columns: 1fr minmax(260px, 340px);
+    column-gap: 36px;
+  }
+  .saldo-card > :not(.saldo-reglas) {
+    grid-column: 1;
+  }
+  .saldo-reglas {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+    margin-top: 0;
+  }
 }
 
 /* ── Historial ── */
 .historial {
-  margin-top: 36px;
+  margin-top: 40px;
 }
 .historial-titulo {
-  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
+.historial-titulo::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
 .movimientos {
   display: grid;
-  gap: 10px;
+  margin: 0;
+  padding: 0;
   list-style: none;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-sm);
 }
 .movimiento {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 18px;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
+  gap: 14px;
+  padding: 16px 20px;
+  transition: background var(--transition);
+  animation: aparecer 0.35s ease both;
 }
-.movimiento--suma {
-  border-left-color: var(--success);
+.movimiento + .movimiento {
+  border-top: 1px solid var(--border);
 }
-.movimiento--resta {
-  border-left-color: var(--danger);
+.movimiento:hover {
+  background: var(--bg-subtle);
+}
+.movimiento:nth-child(n + 2) { animation-delay: 0.05s; }
+.movimiento:nth-child(n + 4) { animation-delay: 0.1s; }
+.movimiento:nth-child(n + 6) { animation-delay: 0.15s; }
+.movimiento:nth-child(n + 8) { animation-delay: 0.2s; }
+
+/* Círculo con + o − (decorativo: el monto ya lleva su signo) */
+.movimiento::before {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+.movimiento--suma::before {
+  content: '+';
+  content: '+' / '';
+  background: var(--success-soft);
+  color: var(--success);
+  box-shadow: inset 0 0 0 1px var(--success-border);
+}
+.movimiento--resta::before {
+  content: '\2212';
+  content: '\2212' / '';
+  background: var(--danger-soft);
+  color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger-border);
 }
 .movimiento-info,
 .movimiento-montos {
   display: grid;
   gap: 2px;
+}
+.movimiento-info {
+  flex: 1;
+  min-width: 0;
 }
 .movimiento-info small,
 .movimiento-montos small {
@@ -106,6 +228,7 @@
   font-family: var(--font-display);
   font-size: 20px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .movimiento--suma .movimiento-cantidad {
   color: var(--success);
@@ -114,14 +237,57 @@
   color: var(--danger);
 }
 
+/* ── Cargando, vacío y error ── */
 .estado-lista {
   padding: 40px 16px;
   text-align: center;
   color: var(--text-muted);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-subtle);
+}
+.estado-lista[role='status'] {
+  animation: latido 1.4s ease-in-out infinite;
 }
 .estado-lista.error {
   color: var(--danger);
+  border-style: solid;
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
 }
 .estado-lista .btn {
   margin-top: 12px;
+}
+
+@media (max-width: 520px) {
+  .movimiento {
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  .movimiento::before {
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
+  }
+  .movimiento-cantidad {
+    font-size: 18px;
+  }
+}
+
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes latido {
+  50% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saldo-card,
+  .movimiento,
+  .estado-lista[role='status'] {
+    animation: none;
+  }
+  .movimiento {
+    transition: none;
+  }
 }
