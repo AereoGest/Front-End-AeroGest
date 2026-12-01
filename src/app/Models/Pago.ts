@@ -13,6 +13,8 @@ export interface PagoRequest {
   payerDocNumber: string;
   cuil: string;
   situacionFiscal: SituacionFiscal;
+    /** Millas a canjear como descuento (1 milla = $1). 0 si no se usan. */
+  millasACanjear: number;
 }
 
 /** Respuesta del pago. status es el de Mercado Pago: approved, rejected, in_process, pending. */

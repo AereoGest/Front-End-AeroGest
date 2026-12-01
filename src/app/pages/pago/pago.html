@@ -96,9 +96,43 @@
         </fieldset>
       </section>
 
-      <!-- Tarjeta: estos inputs los maneja el SDK de Mercado Pago -->
-            <!-- Tarjeta: estos inputs los maneja el SDK de Mercado Pago -->
-      <section class="checkout-section" aria-labelledby="titulo-tarjeta">
+            <!-- Millas (SCRUM-58): se canjean como descuento, 1 milla = $1 -->
+      @if (saldoMillas() > 0) {
+        <section class="checkout-section" aria-labelledby="titulo-millas">
+          <h2 id="titulo-millas" class="checkout-section-title">
+            <span class="checkout-step-num">✈</span> {{ 'payment.milesTitle' | translate }}
+          </h2>
+
+          <fieldset class="form-card millas-card">
+            <p class="millas-saldo">
+              {{ 'payment.milesAvailable' | translate: { n: formatearNumero(saldoMillas()) } }}
+            </p>
+            <label class="form-group">
+              <span>{{ 'payment.milesToUse' | translate: { max: formatearNumero(maxMillas()) } }}</span>
+              <input type="text" class="form-control" inputmode="numeric" placeholder="0"
+                [value]="millasAUsar()" (input)="alEscribirMillas($event)" />
+            </label>
+            <div class="millas-acciones">
+              <button type="button" class="btn btn-dark" (click)="fijarMillas(maxMillas())">
+                {{ 'payment.milesUseMax' | translate }}
+              </button>
+              @if (millasAUsar() > 0) {
+                <button type="button" class="millas-quitar" (click)="fijarMillas(0)">
+                  {{ 'payment.milesClear' | translate }}
+                </button>
+              }
+            </div>
+            @if (millasAUsar() > 0) {
+              <p class="millas-descuento">
+                {{ 'payment.milesDiscount' | translate: { amount: formatearPrecio(descuentoMillas()) } }}
+              </p>
+            }
+          </fieldset>
+        </section>
+      }
+
+      <!-- Tarjeta: estos inputs los maneja el SDK de Mercado Pago (si las millas cubren todo, se ocultan) -->
+      <section class="checkout-section" aria-labelledby="titulo-tarjeta" [hidden]="pagaTodoConMillas()">
         <h2 id="titulo-tarjeta" class="checkout-section-title">
           <span class="checkout-step-num">3</span> {{ 'payment.cardInfo' | translate }}
         </h2>
@@ -214,7 +248,7 @@
         <p class="form-error" role="alert">{{ 'payment.checkBillingData' | translate }}</p>
       }
 
-      @if (intentoPagar() && !tarjetaValida()) {
+        @if (intentoPagar() && !tarjetaValida() && !pagaTodoConMillas()) {
         <p class="form-error" role="alert">{{ 'payment.checkCardData' | translate }}</p>
       }
       @switch (errorTarjeta()) {
@@ -247,9 +281,14 @@
 
       @if (ocupado()) {
         <p class="muted" role="status">{{ 'payment.processing' | translate }}</p>
+              } @else if (pagaTodoConMillas()) {
+        <!-- type="button": este pago no pasa por el SDK de Mercado Pago -->
+        <button type="button" class="btn btn-dark btn-block" (click)="enviar()">
+          {{ 'payment.payWithMilesBtn' | translate: { n: formatearNumero(millasAUsar()) } }}
+        </button>
       } @else {
         <button type="submit" class="btn btn-dark btn-block">
-          {{ 'payment.payBtn' | translate }} {{ formatearPrecio(total()) }}
+        {{ 'payment.payBtn' | translate }} {{ formatearPrecio(totalAPagar()) }}
         </button>
       }
     </form>
@@ -281,10 +320,16 @@
           <dt class="summary-line-label">{{ 'booking.serviceFee' | translate:{ rate: formatearPorcentaje(tarifas().tasaServicio) } }}</dt>
           <dd>{{ formatearPrecio(servicio()) }}</dd>
         </div>
+                @if (millasAUsar() > 0) {
+          <div class="summary-line summary-line--millas">
+            <dt class="summary-line-label">{{ 'payment.milesSummaryLine' | translate: { n: formatearNumero(millasAUsar()) } }}</dt>
+            <dd>−{{ formatearPrecio(descuentoMillas()) }}</dd>
+          </div>
+        }
       </dl>
       <p class="summary-total">
         <span class="summary-total-label">{{ 'booking.totalToPay' | translate }}</span>
-        <strong class="summary-total-amount">{{ formatearPrecio(total()) }}</strong>
+        <strong class="summary-total-amount">{{ formatearPrecio(totalAPagar()) }}</strong>
       </p>
             @if (millasAGanar() > 0) {
         <p class="summary-millas">{{ 'payment.milesToEarn' | translate: { n: formatearNumero(millasAGanar()) } }}</p>

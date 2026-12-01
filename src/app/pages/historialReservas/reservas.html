@@ -201,6 +201,18 @@
             <dd>{{ textoReembolso(reserva.montoReembolso, reserva.valor) }}</dd>
           </div>
         }
+              }
+      @if (reserva.millasCanjeadas) {
+        <div>
+          <dt>{{ 'myBookings.milesUsed' | translate }}</dt>
+          <dd>{{ reserva.millasCanjeadas.toLocaleString('es-AR') }}</dd>
+        </div>
+      }
+      @if (reserva.millasGanadas) {
+        <div>
+          <dt>{{ 'myBookings.milesEarned' | translate }}</dt>
+          <dd>+{{ reserva.millasGanadas.toLocaleString('es-AR') }}</dd>
+        </div>
       }
     </dl>
 

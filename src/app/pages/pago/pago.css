@@ -375,3 +375,47 @@ select.form-control {
     transition-duration: 0.01ms;
   }
 }
+/* ── Millas (SCRUM-58) ── */
+.millas-card {
+  display: grid;
+  gap: 12px;
+}
+.millas-saldo {
+  font-weight: 600;
+  color: var(--text);
+}
+.millas-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.millas-quitar {
+  border: none;
+  background: none;
+  padding: 4px 0;
+  color: var(--accent-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.millas-descuento,
+.summary-millas,
+.confirm-millas {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--success);
+}
+.summary-line--millas dd {
+  color: var(--success);
+  font-weight: 600;
+}
+
+/* Si las millas cubren todo, la tarjeta se oculta con [hidden] (sigue en el DOM para el SDK) */
+.checkout-section[hidden] {
+  display: none !important;
+}
+

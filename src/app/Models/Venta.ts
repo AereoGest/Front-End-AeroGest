@@ -1,4 +1,4 @@
-export type MetodoPago = 'TARJETA_CREDITO' | 'TARJETA_DEBITO' | 'TRANSFERENCIA' | 'MERCADOPAGO';
+export type MetodoPago = 'TARJETA_CREDITO' | 'TARJETA_DEBITO' | 'TRANSFERENCIA' | 'MERCADOPAGO' | 'MILLAS';
 
 /** Total vendido en un día (ya descontadas las devoluciones de reservas canceladas). */
 export interface VentaDiaria {

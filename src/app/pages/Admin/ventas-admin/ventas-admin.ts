@@ -20,7 +20,7 @@ export class VentasAdmin implements OnInit {
   private ventaService = inject(VentaService);
 
   readonly rangosRapidos: Exclude<RangoRapido, null>[] = [7, 30, 90];
-   readonly metodos: MetodoPago[] = ['TARJETA_CREDITO', 'TARJETA_DEBITO'];
+  readonly metodos: MetodoPago[] = ['TARJETA_CREDITO', 'TARJETA_DEBITO', 'MILLAS'];
   readonly hoy = this.fechaISO(new Date());
 
   // ---- Estado ----
