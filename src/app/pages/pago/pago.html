@@ -286,6 +286,9 @@
         <span class="summary-total-label">{{ 'booking.totalToPay' | translate }}</span>
         <strong class="summary-total-amount">{{ formatearPrecio(total()) }}</strong>
       </p>
+            @if (millasAGanar() > 0) {
+        <p class="summary-millas">{{ 'payment.milesToEarn' | translate: { n: formatearNumero(millasAGanar()) } }}</p>
+      }
     </aside>
   </section>
 </main>
@@ -296,6 +299,9 @@
   <p class="muted">{{ 'payment.confirmedNumber' | translate }}</p>
   <p class="booking-code">{{ codigoReserva() }}</p>
   <p class="muted">{{ 'payment.confirmedEmail' | translate }}</p>
+    @if (millasGanadas() > 0) {
+    <p class="confirm-millas">{{ 'payment.milesEarned' | translate: { n: formatearNumero(millasGanadas()) } }}</p>
+  }
   <footer>
     <a routerLink="/reservas" class="btn btn-dark">{{ 'payment.viewBookings' | translate }}</a>
     <a routerLink="/" class="btn btn-outline">{{ 'payment.home' | translate }}</a>

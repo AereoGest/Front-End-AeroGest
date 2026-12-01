@@ -356,6 +356,16 @@ export const en: Record<TranslationKey, string> = {
   'booking.emailInvalid': 'Email is not valid.',
 
   // Payment
+  'payment.milesTitle': 'Use miles',
+  'payment.milesAvailable': 'You have {n} miles available (1 mile = $1).',
+  'payment.milesToUse': 'Miles to use (up to {max})',
+  'payment.milesUseMax': 'Use the maximum',
+  'payment.milesClear': "Don't use miles",
+  'payment.milesDiscount': 'Discount: {amount}',
+  'payment.milesSummaryLine': 'Discount with {n} miles',
+  'payment.milesToEarn': 'You earn {n} miles with this purchase.',
+  'payment.milesEarned': 'You earned {n} miles!',
+  'payment.payWithMilesBtn': 'Confirm and pay with {n} miles',
   'payment.title': 'Pay for your booking',
   'payment.backToPassengers': '← Back to passengers',
   'payment.billingInfo': 'Billing information',

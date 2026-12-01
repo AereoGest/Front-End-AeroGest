@@ -75,6 +75,10 @@ export interface Reserva {
   montoReembolso?: number | null;
   /** Solo en reservas canceladas: por qué se canceló (ej. "Vuelo cancelado por la aerolínea"). */
   motivoCancelacion?: string | null;
+    /** Millas que sumó la reserva al confirmarse el pago (SCRUM-95). */
+  millasGanadas?: number | null;
+  /** Millas que se usaron para pagar parte de la reserva (SCRUM-58). */
+  millasCanjeadas?: number | null;
   pasajes?: PasajeReserva[];
 }
 
