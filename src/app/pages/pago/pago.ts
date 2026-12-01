@@ -261,8 +261,9 @@ export class Pago implements OnDestroy {
 
   constructor() {
     afterRenderEffect(() => {
-      if (this.formularioPago() && this.publicKey()) {
-        this.montarFormularioTarjeta(this.total());
+            // Si las millas cubren todo no hace falta la tarjeta, así que no se vuelve a montar
+      if (this.formularioPago() && this.publicKey() && this.totalAPagar() > 0) {
+        this.montarFormularioTarjeta(this.totalAPagar());
       }
     });
     
@@ -365,7 +366,7 @@ export class Pago implements OnDestroy {
     }
   }
 
-  private enviar(): void {
+    protected enviar(): void {
     if (this.ocupado()) {
       return;
     }
@@ -375,6 +376,11 @@ export class Pago implements OnDestroy {
     this.sincronizarTipoDoc();
 
     submit(this.facturacion, async () => {
+            // Si las millas cubren todo, no se usa la tarjeta ni Mercado Pago
+      if (this.pagaTodoConMillas()) {
+        this.pagar(this.armarPagoConMillas());
+        return undefined;
+      }
       if (!this.tarjetaValida()) {
         return undefined;
       }
@@ -460,6 +466,25 @@ export class Pago implements OnDestroy {
       payerDocNumber: (datosTarjeta.identificationNumber || cuilLimpio || primerPasajeroDoc || '11111111').trim(),
       cuil: cuilLimpio,
       situacionFiscal: facturacion.situacionFiscal,
+            millasACanjear: this.millasAUsar(),
+    };
+  }
+
+  // Pago cubierto entero con millas: el back no llama a Mercado Pago, así que no hay token de tarjeta.
+  private armarPagoConMillas(): PagoRequest {
+    const facturacion = this.datosFacturacion();
+    const cuilLimpio = soloDigitosCuil(facturacion.cuil);
+    return {
+      token: 'MILLAS',
+      installments: 1,
+      paymentMethodId: 'millas',
+      issuerId: null,
+      payerEmail: facturacion.email.trim(),
+      payerDocType: 'DNI',
+      payerDocNumber: (this.pasajeros()[0]?.documento || cuilLimpio || '11111111').trim(),
+      cuil: cuilLimpio,
+      situacionFiscal: facturacion.situacionFiscal,
+      millasACanjear: this.millasAUsar(),
     };
   }
 

@@ -402,6 +402,10 @@ export const es = {
   'myBookings.activeBookings': 'Reservas activas',
   'myBookings.completedFlights': 'Vuelos realizados',
   'myBookings.miles': 'Millas acumuladas',
+  'myBookings.milesUsed': 'Millas usadas en el pago',
+  'myBookings.milesEarned': 'Millas sumadas',
+  'myBookings.cancelMilesReturned': 'Además se te devuelven las {n} millas que usaste para pagar.',
+  'myBookings.cancelMilesRemoved': 'Se restan las {n} millas que sumaste con esta compra.',
   'myBookings.tier': 'Nivel viajero',
   'myBookings.upcomingFlights': 'Próximos vuelos',
   'myBookings.history': 'Historial',
@@ -1060,6 +1064,7 @@ export const es = {
   'adminSales.method.TARJETA_DEBITO': 'Tarjeta de débito',
   'adminSales.method.TRANSFERENCIA': 'Transferencia',
   'adminSales.method.MERCADOPAGO': 'Mercado Pago',
+  'adminSales.method.MILLAS': 'Millas',
 
    // Común y utilidades:
     'common.dateLocale': 'es-AR',

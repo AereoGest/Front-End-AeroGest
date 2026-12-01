@@ -404,6 +404,10 @@ export const en: Record<TranslationKey, string> = {
   'myBookings.activeBookings': 'Active bookings',
   'myBookings.completedFlights': 'Completed flights',
   'myBookings.miles': 'Accumulated miles',
+    'myBookings.milesUsed': 'Miles used to pay',
+  'myBookings.milesEarned': 'Miles earned',
+  'myBookings.cancelMilesReturned': 'The {n} miles you used to pay are also returned.',
+  'myBookings.cancelMilesRemoved': 'The {n} miles you earned with this purchase are removed.',
   'myBookings.tier': 'Traveler tier',
   'myBookings.upcomingFlights': 'Upcoming flights',
   'myBookings.history': 'History',
@@ -1061,6 +1065,7 @@ export const en: Record<TranslationKey, string> = {
   'adminSales.method.TARJETA_DEBITO': 'Debit card',
   'adminSales.method.TRANSFERENCIA': 'Bank transfer',
   'adminSales.method.MERCADOPAGO': 'Mercado Pago',
+    'adminSales.method.MILLAS': 'Miles',
 
   // Común y utilidades:
   'common.dateLocale': 'en-US',
