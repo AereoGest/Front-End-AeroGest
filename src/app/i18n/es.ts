@@ -354,6 +354,16 @@ export const es = {
   'booking.emailInvalid': 'El email no es válido.',
 
   // Pago
+  'payment.milesTitle': 'Usar millas',
+  'payment.milesAvailable': 'Tenés {n} millas disponibles (1 milla = $1).',
+  'payment.milesToUse': 'Millas a usar (máximo {max})',
+  'payment.milesUseMax': 'Usar el máximo',
+  'payment.milesClear': 'No usar millas',
+  'payment.milesDiscount': 'Descuento: {amount}',
+  'payment.milesSummaryLine': 'Descuento con {n} millas',
+  'payment.milesToEarn': 'Con esta compra sumás {n} millas.',
+  'payment.milesEarned': '¡Sumaste {n} millas!',
+  'payment.payWithMilesBtn': 'Confirmar y pagar con {n} millas',
   'payment.title': 'Pagá tu reserva',
   'payment.backToPassengers': '← Volver a los pasajeros',
   'payment.billingInfo': 'Datos de facturación',

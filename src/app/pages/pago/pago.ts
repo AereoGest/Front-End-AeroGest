@@ -24,6 +24,7 @@ import { CheckoutService } from '../../services/checkout-service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { I18nService } from '../../services/i18n';
 import { Auth } from '../../services/auth';
+import { MillasService } from '../../services/millas-service';
 
 // Lo carga el script del SDK de Mercado Pago en index.html.
 declare const MercadoPago: any;
@@ -146,6 +147,7 @@ export class Pago implements OnDestroy {
   private readonly checkout = inject(CheckoutService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(Auth);
+  private readonly millasService = inject(MillasService);
 
   // <form #formularioPago> del html, donde se monta el SDK de Mercado Pago.
   private readonly formularioPago = viewChild<ElementRef<HTMLFormElement>>('formularioPago');
@@ -167,6 +169,24 @@ export class Pago implements OnDestroy {
   protected readonly servicio = this.checkout.servicio;
   protected readonly total = this.checkout.total;
   protected readonly asientosTexto = this.checkout.asientosTexto;
+  
+  // ---------- Millas (SCRUM-58: canje como descuento) ----------
+  protected readonly saldoMillas = signal(0);
+  private readonly pesosPorMillaGanada = signal(100);
+  private readonly pesosPorMillaCanjeada = signal(1);
+  protected readonly millasAUsar = signal(0);
+
+  // No se pueden usar más millas que el saldo ni más que el total
+  protected readonly maxMillas = computed(() =>
+    Math.max(Math.min(this.saldoMillas(), Math.floor(this.total() / this.pesosPorMillaCanjeada())), 0)
+  );
+  protected readonly descuentoMillas = computed(() => this.millasAUsar() * this.pesosPorMillaCanjeada());
+  protected readonly totalAPagar = computed(() => Math.max(this.total() - this.descuentoMillas(), 0));
+  protected readonly pagaTodoConMillas = computed(() => this.millasAUsar() > 0 && this.totalAPagar() === 0);
+  // SCRUM-95: 1 milla cada $100 pagados en dinero
+  protected readonly millasAGanar = computed(() => Math.floor(this.totalAPagar() / this.pesosPorMillaGanada()));
+  // Lo que se muestra en el modal de confirmación (se guarda al pagar)
+  protected readonly millasGanadas = signal(0);
 
   // Formulario de facturación con signals.
   protected readonly datosFacturacion = signal<Facturacion>({
@@ -245,6 +265,33 @@ export class Pago implements OnDestroy {
         this.montarFormularioTarjeta(this.total());
       }
     });
+    
+    this.millasService.obtenerMisMillas().subscribe({
+      next: (millas) => {
+        this.saldoMillas.set(millas.saldo);
+        this.pesosPorMillaGanada.set(millas.pesosPorMillaGanada || 100);
+        this.pesosPorMillaCanjeada.set(millas.pesosPorMillaCanjeada || 1);
+      },
+      error: () => this.saldoMillas.set(0), // sin saldo no se muestra el canje
+    });
+  }
+
+  // ---------- Millas ----------
+
+  protected alEscribirMillas(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    const numero = Math.floor(Number(input.value.replace(/\D/g, '')) || 0);
+    this.fijarMillas(numero);
+    input.value = String(this.millasAUsar());
+  }
+
+  protected fijarMillas(millas: number): void {
+    this.millasAUsar.set(Math.min(Math.max(millas, 0), this.maxMillas()));
+    this.estadoPago.set(null);
+  }
+
+  protected formatearNumero(valor: number): string {
+    return valor.toLocaleString('es-AR');
   }
 
   ngOnDestroy(): void {
@@ -387,6 +434,7 @@ export class Pago implements OnDestroy {
     this.codigoReserva.set(respuesta.codigoReserva);
 
     if (respuesta.status === 'approved') {
+      this.millasGanadas.set(this.millasAGanar());
       this.confirmacion().nativeElement.showModal();
     } else if (respuesta.status === 'rejected') {
       this.estadoPago.set('rechazado');
