@@ -1103,6 +1103,26 @@ export const es = {
 'myBookings.cancelDone': 'Reserva cancelada.',
 'myBookings.statusFinished': 'Finalizado',
 'myBookings.seatReleased': 'Liberado al cancelar',
+  // ── Millas (SCRUM-58, SCRUM-75, SCRUM-95, SCRUM-96) ──
+  'miles.title': 'Mis millas',
+  'miles.subtitle': 'Sumá millas con cada compra y usalas como descuento en tu próximo vuelo.',
+  'miles.useThem': 'Usar mis millas',
+  'miles.loading': 'Cargando tus millas...',
+  'miles.retry': 'Reintentar',
+  'miles.loadError': 'No pudimos cargar tus millas.',
+  'miles.balance': 'Saldo disponible',
+  'miles.worth': 'Equivalen a {amount} de descuento',
+  'miles.ruleEarn': 'Sumás 1 milla por cada ${pesos} que pagás.',
+  'miles.ruleRedeem': 'Cada milla descuenta ${pesos} al pagar una reserva.',
+  'miles.ruleCancel': 'Si cancelás una reserva, se restan las millas que sumó y se te devuelven las que usaste.',
+  'miles.history': 'Movimientos',
+  'miles.noMovements': 'Todavía no tenés movimientos. ¡Sumá millas con tu primera compra!',
+  'miles.balanceAfter': 'Saldo: {n}',
+  'miles.viewHistory': 'Ver movimientos',
+  'miles.type.ACUMULACION': 'Millas sumadas por una compra',
+  'miles.type.CANJE': 'Millas usadas en un pago',
+  'miles.type.DEVOLUCION_CANJE': 'Millas devueltas',
+  'miles.type.REVERSION_ACUMULACION': 'Millas restadas por cancelación',
 };
 
 export type TranslationKey = keyof typeof es;
