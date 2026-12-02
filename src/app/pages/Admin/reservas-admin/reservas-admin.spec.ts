@@ -46,9 +46,9 @@ describe('ReservasAdmin', () => {
             id: 5,
             aeropuertoOrigen: { codigoIata: 'AEP', ciudad: 'Buenos Aires' },
             aeropuertoDestino: { codigoIata: 'BRC', ciudad: 'Bariloche' },
-            fechaSalida: '2026-12-01',
+            fechaSalida: '2027-12-01',
             horaSalida: '10:00:00',
-            fechaLlegada: '2026-12-01',
+            fechaLlegada: '2027-12-01',
             horaLlegada: '12:15:00',
           },
           equipajes: [],
@@ -100,8 +100,8 @@ describe('ReservasAdmin', () => {
         aeropuertoOrigen: { id: 1, nombre: 'Aeroparque', ciudad: 'Buenos Aires', pais: 'Argentina', codigoIata: 'AEP' },
         aeropuertoDestino: { id: 2, nombre: 'Bariloche', ciudad: 'Bariloche', pais: 'Argentina', codigoIata: 'BRC' },
         avion: { id: 1, identificador: 'LV-ABC', capacidadBodega: 1000, capacidadPasajeros: 150, modelo: 'B737', estado: 'ACTIVO' },
-        fechaSalida: '2026-12-01',
-        fechaLlegada: '2026-12-01',
+        fechaSalida: '2027-12-01',
+        fechaLlegada: '2027-12-01',
         horaSalida: '10:00:00',
         horaLlegada: '12:15:00',
         estado: 'PROGRAMADO',
@@ -118,6 +118,7 @@ describe('ReservasAdmin', () => {
 
   afterEach(() => {
     httpMock.verify();
+    document.querySelectorAll('app-date-picker-popover').forEach((n) => n.remove());
   });
 
   it('debería listar las reservas cargadas y filtrar por pestañas y búsqueda', () => {
@@ -144,7 +145,7 @@ describe('ReservasAdmin', () => {
 
     // Intento sin seleccionar cliente
     component['guardarNuevaReserva']();
-    expect(component['errorFormularioAlta']()).toBeTruthy();
+    expect(component['erroresAlta']().cliente).toBe('adminBookings.validationClientRequired');
 
     // Completar datos válidos
     component['altaPersonaId'].set(10);
@@ -257,5 +258,33 @@ describe('ReservasAdmin', () => {
 
     expect(title.textContent).toContain('Booking management');
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+  });
+
+  it('usa el calendario personalizado con rango 1900..ayer en el modal de alta y valida fecha mínima', async () => {
+    component['abrirModalAlta']();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const dateInput = fixture.nativeElement.querySelector('#p-nac-0') as HTMLInputElement;
+    expect(dateInput).toBeTruthy();
+    expect(dateInput.min).toBe('1900-01-01');
+    expect(dateInput.max).toBeTruthy();
+
+    // Abre el popover personalizado al hacer clic
+    dateInput.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    fixture.detectChanges();
+
+    const popover = document.querySelector('.ag-datepicker') as HTMLElement;
+    expect(popover).toBeTruthy();
+
+    // Presionar Escape cierra solo el calendario y mantiene abierto el modal de alta
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    expect(document.querySelector('.ag-datepicker')).toBeNull();
+    expect(component['modalAltaAbierto']()).toBe(true);
+
+    // Fecha anterior a 1900 marca error de fecha mínima
+    component['actualizarPasajero'](0, 'fechaNacimiento', '1885-04-10');
+    expect(component['erroresAlta']().pasajeros[0].fechaNacimiento).toBe('booking.birthDateMin');
   });
 });

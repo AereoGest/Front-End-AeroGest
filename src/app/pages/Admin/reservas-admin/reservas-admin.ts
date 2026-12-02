@@ -23,6 +23,7 @@ import { TIPOS_DOCUMENTO, TipoDocumento } from '../../../Models/Perfil';
 import { TranslatePipe } from '../../../pipes/translate.pipe';
 import { I18nService } from '../../../services/i18n';
 import type { TranslationKey } from '../../../i18n/es';
+import { DatePickerDirective } from '../../../components/date-picker/date-picker';
 
 type FiltroTab = 'TODAS' | 'CONFIRMADAS' | 'PROCESANDO' | 'FINALIZADAS' | 'CANCELADAS';
 type Toast = { texto: string; tipo: 'exito' | 'info' | 'error' };
@@ -66,6 +67,8 @@ function normalizarDocumento(doc: string): string {
   return doc.replace(/[\s.\-]/g, '').toUpperCase();
 }
 
+const FECHA_MINIMA_NACIMIENTO = '1900-01-01';
+
 function hoyLocal(): string {
   const hoy = new Date();
   const mes = String(hoy.getMonth() + 1).padStart(2, '0');
@@ -73,10 +76,18 @@ function hoyLocal(): string {
   return `${hoy.getFullYear()}-${mes}-${dia}`;
 }
 
+function ayerLocal(): string {
+  const ayer = new Date();
+  ayer.setDate(ayer.getDate() - 1);
+  const mes = String(ayer.getMonth() + 1).padStart(2, '0');
+  const dia = String(ayer.getDate()).padStart(2, '0');
+  return `${ayer.getFullYear()}-${mes}-${dia}`;
+}
+
 @Component({
   selector: 'app-reservas-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, TranslatePipe, DatePickerDirective],
   templateUrl: './reservas-admin.html',
   styleUrl: './reservas-admin.css',
 })
@@ -89,6 +100,8 @@ export class ReservasAdmin implements OnInit {
   protected readonly i18n = inject(I18nService);
 
   protected readonly tiposDocumento = TIPOS_DOCUMENTO;
+  protected readonly fechaMinimaNacimiento = FECHA_MINIMA_NACIMIENTO;
+  protected readonly fechaMaximaNacimiento = ayerLocal();
   protected readonly clasesVuelo: readonly ClaseVuelo[] = ['ECONOMICA', 'TURISTA', 'BUSINESS', 'PRIMERA'];
   protected readonly estadosReserva: readonly EstadoReserva[] = ['PROCESANDO', 'CONFIRMADO', 'ACTIVO', 'CANCELADA'];
 
@@ -212,8 +225,9 @@ export class ReservasAdmin implements OnInit {
       if (apellido && !SOLO_LETRAS.test(apellido)) e.apellido = 'booking.lastNamePattern';
       else if (!apellido && intento) e.apellido = 'booking.lastNameRequired';
 
-      // Fecha de nacimiento: tiene que ser anterior a hoy
-      if (p.fechaNacimiento && p.fechaNacimiento >= hoy) e.fechaNacimiento = 'booking.birthDateFuture';
+      // Fecha de nacimiento: entre 1900-01-01 y anterior a hoy
+      if (p.fechaNacimiento && p.fechaNacimiento < FECHA_MINIMA_NACIMIENTO) e.fechaNacimiento = 'booking.birthDateMin';
+      else if (p.fechaNacimiento && p.fechaNacimiento >= hoy) e.fechaNacimiento = 'booking.birthDateFuture';
       else if (!p.fechaNacimiento && intento) e.fechaNacimiento = 'booking.birthDateRequired';
 
       // Documento: formato según el tipo y que no se repita entre pasajeros
