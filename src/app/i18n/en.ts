@@ -340,6 +340,8 @@ export const en: Record<TranslationKey, string> = {
   'booking.freeOfCharge': 'Free of charge',
   'booking.taxesAndFees': 'Taxes and fees ({rate})',
   'booking.serviceFee': 'Service fee ({rate})',
+  'booking.staffDiscountBadge': 'Staff benefit: {rate} discount applied automatically',
+  'booking.staffDiscountLine': 'Staff discount ({rate})',
   'booking.totalToPay': 'Total to pay',
   'booking.checkPassengerData': 'Please review the marked passenger details.',
   'booking.continueToPayment': 'Continue to payment →',
