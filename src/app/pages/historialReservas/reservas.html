@@ -120,7 +120,7 @@
                 <p class="booking-cancelacion">
                   <strong>{{ textoMotivo(reserva.motivoCancelacion) }}</strong>
                   @if (reserva.montoReembolso != null) {
-                    <span>{{ textoReembolso(reserva.montoReembolso, reserva.valor) }}</span>
+                  <span>{{ textoReembolso(reserva.montoReembolso, montoPagado(reserva)) }}</span>
                   }
                 </p>
               }
@@ -198,7 +198,7 @@
         @if (reserva.montoReembolso != null) {
           <div class="completo">
             <dt>{{ 'myBookings.refund' | translate }}</dt>
-            <dd>{{ textoReembolso(reserva.montoReembolso, reserva.valor) }}</dd>
+            <dd>{{ textoReembolso(reserva.montoReembolso, montoPagado(reserva)) }}</dd>
           </div>
         }
               }
@@ -308,6 +308,12 @@
             </div>
           </dl>
           <p class="cancelacion-politica">{{ textoPolitica(r) }}</p>
+                    @if (reserva.millasCanjeadas) {
+            <p class="cancelacion-ayuda">{{ 'myBookings.cancelMilesReturned' | translate: { n: reserva.millasCanjeadas.toLocaleString('es-AR') } }}</p>
+          }
+          @if (reserva.millasGanadas) {
+            <p class="cancelacion-ayuda">{{ 'myBookings.cancelMilesRemoved' | translate: { n: reserva.millasGanadas.toLocaleString('es-AR') } }}</p>
+          }
         } @else if (errorReembolso()) {
           <p class="cancelacion-error" role="alert">{{ errorReembolso() }}</p>
         }
