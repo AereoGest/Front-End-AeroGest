@@ -338,6 +338,8 @@ export const es = {
   'booking.freeOfCharge': 'Sin cargo',
   'booking.taxesAndFees': 'Impuestos y tasas ({rate})',
   'booking.serviceFee': 'Tarifa por servicio ({rate})',
+  'booking.staffDiscountBadge': 'Beneficio de personal: {rate} de descuento aplicado automáticamente',
+  'booking.staffDiscountLine': 'Descuento personal ({rate})',
   'booking.totalToPay': 'Total a pagar',
   'booking.checkPassengerData': 'Revisá los datos marcados de los pasajeros.',
   'booking.continueToPayment': 'Continuar al pago →',
