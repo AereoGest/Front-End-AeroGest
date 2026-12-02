@@ -41,4 +41,37 @@ describe('CheckoutService', () => {
     expect(req.pasajes[0].asientoId).toBeUndefined();
     expect(req.pasajes[0].clasesVuelo).toBe('ECONOMICA');
   });
+
+  it('valida la capacidad de carga disponible del avión al seleccionar equipaje', () => {
+    service.equipajes.set([
+      { id: 1, tipo: 'CABINA', peso: 10, precio: 5000 },
+      { id: 2, tipo: 'BODEGA', peso: 25, precio: 15000 },
+    ]);
+    service.capacidadCarga.set({
+      capacidadMaximaKg: 500,
+      pesoOcupadoKg: 470,
+      pesoDisponibleKg: 30,
+    });
+    service.pasajeros.set([
+      {
+        asiento: '12A',
+        claseAsiento: 'Economica',
+        precioAsiento: 0,
+        nombre: 'Ana',
+        apellido: 'Gomez',
+        tipoDocumento: 'DNI',
+        documento: '35111222',
+        fechaNacimiento: '1990-01-01',
+        email: '',
+        equipajeIds: [2], // 25 kg
+        asistenciaId: '',
+      },
+    ]);
+
+    expect(service.pesoEquipajeSeleccionado()).toBe(25);
+    expect(service.pesoRestanteCarga()).toBe(5);
+    expect(service.excedeCapacidadCarga()).toBe(false);
+    expect(service.puedeAgregarEquipaje({ id: 1, tipo: 'CABINA', peso: 10, precio: 5000 }, false)).toBe(false);
+    expect(service.puedeAgregarEquipaje({ id: 2, tipo: 'BODEGA', peso: 25, precio: 15000 }, true)).toBe(true);
+  });
 });

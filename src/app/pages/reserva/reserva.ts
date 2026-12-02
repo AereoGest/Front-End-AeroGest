@@ -63,6 +63,10 @@ export class Reserva implements OnInit {
   protected readonly fechaMaximaNacimiento = hoyLocal();
 
   protected readonly vuelo = this.checkout.vuelo;
+  protected readonly capacidadCarga = this.checkout.capacidadCarga;
+  protected readonly pesoEquipajeSeleccionado = this.checkout.pesoEquipajeSeleccionado;
+  protected readonly pesoRestanteCarga = this.checkout.pesoRestanteCarga;
+  protected readonly excedeCapacidadCarga = this.checkout.excedeCapacidadCarga;
   protected readonly equipajes = this.checkout.equipajes;
   protected readonly asistencias = this.checkout.asistencias;
 
@@ -145,6 +149,9 @@ export class Reserva implements OnInit {
 
   protected continuarAlPago(): void {
     this.intentoContinuar.set(true);
+    if (this.excedeCapacidadCarga()) {
+      return;
+    }
     submit(this.formulario, async () => {
       this.checkout.pasajerosListos.set(true);
       await this.router.navigate(['/checkoutReserva/pago']);
@@ -152,7 +159,18 @@ export class Reserva implements OnInit {
     });
   }
 
+  protected puedeAgregarEquipaje(equipaje: { id: number; peso: number; tipo: any; precio: number }, yaSeleccionado: boolean): boolean {
+    return this.checkout.puedeAgregarEquipaje(equipaje, yaSeleccionado);
+  }
+
   protected alternarEquipaje(indice: number, equipajeId: number, marcado: boolean): void {
+    if (marcado) {
+      const equipaje = this.equipajes().find((e) => e.id === equipajeId);
+      const yaMarcado = this.pasajeros()[indice]?.equipajeIds.includes(equipajeId) ?? false;
+      if (equipaje && !this.checkout.puedeAgregarEquipaje(equipaje, yaMarcado)) {
+        return;
+      }
+    }
     this.actualizarPasajero(indice, (pasajero) => {
       const sinEste = pasajero.equipajeIds.filter((id) => id !== equipajeId);
       return { ...pasajero, equipajeIds: marcado ? [...sinEste, equipajeId] : sinEste };

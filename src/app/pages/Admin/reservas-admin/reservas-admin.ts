@@ -15,7 +15,7 @@ import {
   ReservaAdminRequest,
   ReservaUpdateDTO,
 } from '../../../Models/Reserva';
-import { Vuelo } from '../../../Models/Vuelo';
+import { CapacidadCargaVuelo, Vuelo } from '../../../Models/Vuelo';
 import { Equipaje } from '../../../Models/Equipaje';
 import { Asistencia } from '../../../Models/Asistencia';
 import { ClaseVuelo } from '../../../Models/Carrito';
@@ -119,6 +119,7 @@ export class ReservasAdmin implements OnInit {
   protected readonly errorFormularioAlta = signal('');
   protected readonly altaPersonaId = signal<number | null>(null);
   protected readonly altaVueloId = signal<number | null>(null);
+  protected readonly capacidadCargaAlta = signal<CapacidadCargaVuelo | null>(null);
   protected readonly altaPasajeros = signal<PasajeroAdminForm[]>([this.crearPasajeroVacio()]);
     /** Se activa al intentar guardar: recién ahí se marcan los obligatorios vacíos (igual que vuelos-admin). */
   protected readonly intentoGuardarAlta = signal(false);
@@ -253,9 +254,39 @@ export class ReservasAdmin implements OnInit {
     };
   });
 
+  protected readonly pesoEquipajeAlta = computed(() => {
+    const catalogo = this.equipajesCatalogo();
+    let total = 0;
+    for (const p of this.altaPasajeros()) {
+      for (const eq of catalogo) {
+        if (p.equipajeIds.includes(eq.id) && eq.peso > 0) {
+          total += eq.peso;
+        }
+      }
+    }
+    return Math.round(total * 100) / 100;
+  });
+
+  protected readonly pesoRestanteCargaAlta = computed(() => {
+    const cap = this.capacidadCargaAlta();
+    if (!cap) return null;
+    return Math.max(0, Math.round((cap.pesoDisponibleKg - this.pesoEquipajeAlta()) * 100) / 100);
+  });
+
+  protected readonly excedeCapacidadCargaAlta = computed(() => {
+    const cap = this.capacidadCargaAlta();
+    if (!cap) return false;
+    return this.pesoEquipajeAlta() > cap.pesoDisponibleKg + 1e-6;
+  });
+
   protected readonly hayErroresAlta = computed(() => {
     const e = this.erroresAlta();
-    return !!e.cliente || !!e.vuelo || e.pasajeros.some((p) => Object.keys(p).length > 0);
+    return (
+      !!e.cliente ||
+      !!e.vuelo ||
+      this.excedeCapacidadCargaAlta() ||
+      e.pasajeros.some((p) => Object.keys(p).length > 0)
+    );
   });
 
   /** Errores de la modificación. */
@@ -330,6 +361,7 @@ export class ReservasAdmin implements OnInit {
     this.intentoGuardarAlta.set(false);
     this.altaPersonaId.set(null);
     this.altaVueloId.set(null);
+    this.capacidadCargaAlta.set(null);
     this.asientosAvion.set([]);
     this.altaPasajeros.set([this.crearPasajeroVacio()]);
     this.modalAltaAbierto.set(true);
@@ -343,6 +375,7 @@ export class ReservasAdmin implements OnInit {
   protected alCambiarVueloAlta(vueloIdValor: string | number | null): void {
     const id = vueloIdValor ? Number(vueloIdValor) : null;
     this.altaVueloId.set(id);
+    this.capacidadCargaAlta.set(null);
     this.asientosAvion.set([]);
 
     // Limpiar asientos seleccionados al cambiar de avión/vuelo
@@ -352,6 +385,10 @@ export class ReservasAdmin implements OnInit {
     this.asientoService.obtenerPorVuelo(id).subscribe({
       next: (asientos) => this.asientosAvion.set(asientos ?? []),
       error: () => this.asientosAvion.set([]),
+    });
+    this.vueloService.obtenerCapacidadCarga(id).subscribe({
+      next: (cap) => this.capacidadCargaAlta.set(cap),
+      error: () => this.capacidadCargaAlta.set(null),
     });
   }
 
@@ -374,7 +411,21 @@ export class ReservasAdmin implements OnInit {
     );
   }
 
+  protected puedeAgregarEquipajeAlta(equipaje: Equipaje, yaSeleccionado: boolean): boolean {
+    if (yaSeleccionado) return true;
+    const cap = this.capacidadCargaAlta();
+    if (!cap) return true;
+    return this.pesoEquipajeAlta() + equipaje.peso <= cap.pesoDisponibleKg + 1e-6;
+  }
+
   protected alternarEquipajePasajero(index: number, equipajeId: number, checked: boolean): void {
+    if (checked) {
+      const eq = this.equipajesCatalogo().find((e) => e.id === equipajeId);
+      const yaMarcado = this.altaPasajeros()[index]?.equipajeIds.includes(equipajeId) ?? false;
+      if (eq && !this.puedeAgregarEquipajeAlta(eq, yaMarcado)) {
+        return;
+      }
+    }
     this.altaPasajeros.update((lista) =>
       lista.map((p, i) => {
         if (i !== index) return p;
