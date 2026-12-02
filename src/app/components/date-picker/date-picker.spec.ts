@@ -94,4 +94,22 @@ describe('DatePickerDirective & DatePickerPopover', () => {
 
     expect(host.fecha()).toBe('');
   });
+
+  it('cierra solo el calendario al presionar Escape sin propagar el evento a modales subyacentes', () => {
+    const input = fixture.nativeElement.querySelector('#test-date') as HTMLInputElement;
+    input.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    fixture.detectChanges();
+    expect(document.querySelector('.ag-datepicker')).toBeTruthy();
+
+    let llegoAlModal = false;
+    const listener = () => { llegoAlModal = true; };
+    document.addEventListener('keydown', listener);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+
+    document.removeEventListener('keydown', listener);
+    expect(document.querySelector('.ag-datepicker')).toBeNull();
+    expect(llegoAlModal).toBe(false);
+  });
 });
