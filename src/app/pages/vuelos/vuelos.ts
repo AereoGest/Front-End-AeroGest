@@ -39,6 +39,7 @@ export class Vuelos implements OnInit {
   protected readonly origen = signal('');
   protected readonly destino = signal('');
   protected readonly fechaIda = signal('');
+  protected readonly orden = signal('');
 
   private http = inject(HttpClient);
  favoritosIds = signal<number[]>([]);
@@ -48,6 +49,7 @@ export class Vuelos implements OnInit {
       this.origen.set(this.limpiarCiudad(params['origen'] ?? ''));
       this.destino.set(this.limpiarCiudad(params['destino'] ?? ''));
       this.fechaIda.set(params['fecha'] ?? '');
+      this.orden.set(params['orden'] ?? '');
       this.buscar();
       this.cargarFavoritos();
 
@@ -68,7 +70,13 @@ export class Vuelos implements OnInit {
     };
 
     this.vueloService.buscarDisponibles(filtros).subscribe({
-    next: (vuelos) => this.vuelos.set((vuelos ?? []).filter((v) => !this.yaSalio(v))),
+      next: (vuelos) => {
+        const vigentes = (vuelos ?? []).filter((v) => !this.yaSalio(v));
+        if (this.orden() === 'precio') {
+          vigentes.sort((a, b) => (a.precioVuelo ?? 0) - (b.precioVuelo ?? 0));
+        }
+        this.vuelos.set(vigentes);
+      },
       error: (error: HttpErrorResponse) => {
         this.vuelos.set([]);
         this.error.set(

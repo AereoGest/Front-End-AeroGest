@@ -15,6 +15,7 @@ import { ConfigService, Tarifas } from './config';
 import { MercadoPagoService } from './mercadoPagoService';
 import { ReservaService } from './reservaService';
 import { Asiento, AsientoService as AsientoDataService } from './asiento';
+import { Auth } from './auth';
 
 // Lo que guarda la página de asientos en sessionStorage.
 interface AsientoSeleccionado {
@@ -137,8 +138,25 @@ export class CheckoutService {
     )
   );
 
-  readonly total = computed(
+  // SCRUM-114: descuento automático para personal interno (EMPLEADO / ADMIN), validado en el servidor.
+  readonly aplicaDescuentoPersonal = computed(
+    () => this.auth.esAdmin() || this.auth.esEmpleado()
+  );
+
+  readonly tasaDescuentoPersonal = computed(() =>
+    this.aplicaDescuentoPersonal() ? (this.tarifas().tasaDescuentoPersonal ?? 0.4) : 0
+  );
+
+  readonly subtotalAntesDescuento = computed(
     () => this.tarifaBase() + this.totalExtras() + this.impuestos() + this.servicio()
+  );
+
+  readonly descuentoPersonal = computed(() =>
+    Math.round(this.subtotalAntesDescuento() * this.tasaDescuentoPersonal())
+  );
+
+  readonly total = computed(() =>
+    Math.max(0, this.subtotalAntesDescuento() - this.descuentoPersonal())
   );
 
   readonly asientosTexto = computed(() => {
@@ -188,7 +206,8 @@ export class CheckoutService {
     private configService: ConfigService,
     private mercadoPagoService: MercadoPagoService,
     private reservaService: ReservaService,
-    private asientoDataService: AsientoDataService
+    private asientoDataService: AsientoDataService,
+    private auth: Auth
   ) {}
 
   // Carga el carrito y todo lo que hace falta para la reserva.
