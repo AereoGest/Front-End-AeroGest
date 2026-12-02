@@ -1,7 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { CarritoItem, ClaseVuelo } from '../Models/Carrito';
-import { Vuelo } from '../Models/Vuelo';
+import { CapacidadCargaVuelo, Vuelo } from '../Models/Vuelo';
 import { Equipaje, TipoEquipaje } from '../Models/Equipaje';
 import { Asistencia } from '../Models/Asistencia';
 import { TipoDocumento } from '../Models/Perfil';
@@ -74,6 +74,7 @@ export function etiquetaEquipaje(equipaje: Equipaje): string {
 export class CheckoutService {
   readonly item = signal<CarritoItem | null>(null);
   readonly vuelo = signal<Vuelo | null>(null);
+  readonly capacidadCarga = signal<CapacidadCargaVuelo | null>(null);
   readonly equipajes = signal<Equipaje[]>([]);
   readonly asistencias = signal<Asistencia[]>([]);
   readonly tarifas = signal<Tarifas>({ tasaImpuesto: 0, tasaServicio: 0 });
@@ -165,6 +166,38 @@ export class CheckoutService {
     return asientos.length ? asientos.join(', ') : '—';
   });
 
+  readonly pesoEquipajeSeleccionado = computed(() => {
+    const catalogo = this.equipajes();
+    let total = 0;
+    for (const p of this.pasajeros()) {
+      for (const eq of catalogo) {
+        if (p.equipajeIds.includes(eq.id) && eq.peso > 0) {
+          total += eq.peso;
+        }
+      }
+    }
+    return Math.round(total * 100) / 100;
+  });
+
+  readonly pesoRestanteCarga = computed(() => {
+    const cap = this.capacidadCarga();
+    if (!cap) return null;
+    return Math.max(0, Math.round((cap.pesoDisponibleKg - this.pesoEquipajeSeleccionado()) * 100) / 100);
+  });
+
+  readonly excedeCapacidadCarga = computed(() => {
+    const cap = this.capacidadCarga();
+    if (!cap) return false;
+    return this.pesoEquipajeSeleccionado() > cap.pesoDisponibleKg + 1e-6;
+  });
+
+  puedeAgregarEquipaje(equipaje: Equipaje, yaSeleccionado: boolean): boolean {
+    if (yaSeleccionado) return true;
+    const cap = this.capacidadCarga();
+    if (!cap) return true;
+    return this.pesoEquipajeSeleccionado() + equipaje.peso <= cap.pesoDisponibleKg + 1e-6;
+  }
+
   constructor(
     private carritoService: CarritoService,
     private vueloService: VueloService,
@@ -219,9 +252,16 @@ export class CheckoutService {
         return this.vueloService.obtenerPorId(item.vueloId).pipe(
           switchMap((vuelo) => {
             this.vuelo.set(vuelo);
-            return this.asientoDataService.obtenerPorVuelo(item.vueloId).pipe(
-              catchError(() => of([] as Asiento[])),
-              tap((asientosVuelo) => {
+            return forkJoin({
+              asientosVuelo: this.asientoDataService.obtenerPorVuelo(item.vueloId).pipe(
+                catchError(() => of([] as Asiento[]))
+              ),
+              capacidadCarga: this.vueloService.obtenerCapacidadCarga(item.vueloId).pipe(
+                catchError(() => of(null))
+              ),
+            }).pipe(
+              tap(({ asientosVuelo, capacidadCarga }) => {
+                this.capacidadCarga.set(capacidadCarga);
                 if (!mismoCarrito) {
                   this.pasajeros.set(this.crearPasajeros(item.cantidad, item.vueloId, asientosVuelo));
                   this.reservaPendiente = null;

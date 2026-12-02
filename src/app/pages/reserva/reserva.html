@@ -147,16 +147,33 @@
             @if (equipajes().length > 0) {
               <fieldset class="checkout-section">
                 <legend>{{ 'booking.luggage' | translate }}</legend>
+                @if (capacidadCarga(); as cap) {
+                  <p class="cargo-capacity-info" [class.cargo-capacity-info--error]="excedeCapacidadCarga()" role="status">
+                    {{ 'booking.cargoAvailable' | translate:{
+                      remaining: pesoRestanteCarga(),
+                      selected: pesoEquipajeSeleccionado(),
+                      available: cap.pesoDisponibleKg,
+                      max: cap.capacidadMaximaKg
+                    } }}
+                  </p>
+                }
                 <label class="extra-opcion">
                   <input type="checkbox" [checked]="pasajero.equipajeIds.length === 0"
                     (change)="elegirSinEquipaje(indicePasajero, $any($event.target))" />
                   <span class="extra-nombre">{{ 'booking.noLuggage' | translate }}</span>
                 </label>
                 @for (equipaje of equipajes(); track equipaje.id) {
-                  <label class="extra-opcion">
-                    <input type="checkbox" [checked]="pasajero.equipajeIds.includes(equipaje.id)"
+                  @let seleccionado = pasajero.equipajeIds.includes(equipaje.id);
+                  @let habilitado = puedeAgregarEquipaje(equipaje, seleccionado);
+                  <label class="extra-opcion" [class.extra-opcion--disabled]="!habilitado">
+                    <input type="checkbox" [checked]="seleccionado" [disabled]="!habilitado"
                       (change)="alternarEquipaje(indicePasajero, equipaje.id, $any($event.target).checked)" />
-                    <span class="extra-nombre">{{ etiquetaEquipaje(equipaje) }}</span>
+                    <span class="extra-nombre">
+                      {{ etiquetaEquipaje(equipaje) }}
+                      @if (!habilitado) {
+                        <small class="muted">· {{ 'booking.cargoLimitReached' | translate }}</small>
+                      }
+                    </span>
                     <span class="extra-precio">+{{ formatearPrecio(equipaje.precio) }}</span>
                   </label>
                 }
@@ -234,11 +251,17 @@
           <strong class="summary-total-amount">{{ formatearPrecio(total()) }}</strong>
         </p>
 
+        @if (excedeCapacidadCarga() && capacidadCarga(); as cap) {
+          <p class="form-error" role="alert">
+            {{ 'booking.cargoExceeded' | translate:{ selected: pesoEquipajeSeleccionado(), available: cap.pesoDisponibleKg } }}
+          </p>
+        }
+
         @if (intentoContinuar() && formulario().invalid()) {
           <p class="form-error" role="alert">{{ 'booking.checkPassengerData' | translate }}</p>
         }
 
-        <button type="button" class="btn btn-dark btn-reservar" (click)="continuarAlPago()">
+        <button type="button" class="btn btn-dark btn-reservar" [disabled]="excedeCapacidadCarga()" (click)="continuarAlPago()">
           {{ 'booking.continueToPayment' | translate }}
         </button>
       </aside>

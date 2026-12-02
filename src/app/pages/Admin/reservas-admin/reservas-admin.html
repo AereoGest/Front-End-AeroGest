@@ -446,12 +446,25 @@
             @if (equipajesCatalogo().length > 0) {
               <div class="equipaje-group">
                 <span class="form-label">{{ 'adminBookings.baggage' | translate }}:</span>
+                @if (capacidadCargaAlta(); as cap) {
+                  <p class="cargo-capacity-note" [class.cargo-capacity-note--error]="excedeCapacidadCargaAlta()" role="status">
+                    {{ 'booking.cargoAvailable' | translate:{
+                      remaining: pesoRestanteCargaAlta(),
+                      selected: pesoEquipajeAlta(),
+                      available: cap.pesoDisponibleKg,
+                      max: cap.capacidadMaximaKg
+                    } }}
+                  </p>
+                }
                 <div class="equipaje-checks">
                   @for (eq of equipajesCatalogo(); track eq.id) {
-                    <label class="check-pill">
+                    @let seleccionado = pasajero.equipajeIds.includes(eq.id);
+                    @let habilitado = puedeAgregarEquipajeAlta(eq, seleccionado);
+                    <label class="check-pill" [class.check-pill--disabled]="!habilitado">
                       <input
                         type="checkbox"
-                        [checked]="pasajero.equipajeIds.includes(eq.id)"
+                        [checked]="seleccionado"
+                        [disabled]="!habilitado"
                         (change)="alternarEquipajePasajero(idx, eq.id, $any($event.target).checked)"
                       />
                       <span>{{ eq.tipo }} ({{ eq.peso }} kg · +${{ eq.precio }})</span>
@@ -464,11 +477,17 @@
         }
       </div>
 
+      @if (excedeCapacidadCargaAlta() && capacidadCargaAlta(); as cap) {
+        <div class="alerta-error" role="alert">
+          {{ 'booking.cargoExceeded' | translate:{ selected: pesoEquipajeAlta(), available: cap.pesoDisponibleKg } }}
+        </div>
+      }
+
       <div class="modal-acciones">
         <button type="button" class="btn btn-primary" [disabled]="creando()" (click)="cerrarModalAlta()">
           {{ 'common.cancel' | translate }}
         </button>
-        <button type="button" class="btn btn-dark" [disabled]="creando()" (click)="guardarNuevaReserva()">
+        <button type="button" class="btn btn-dark" [disabled]="creando() || excedeCapacidadCargaAlta()" (click)="guardarNuevaReserva()">
           {{ (creando() ? 'adminBookings.creating' : 'adminBookings.createBtn') | translate }}
         </button>
       </div>
