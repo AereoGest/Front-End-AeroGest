@@ -72,6 +72,20 @@
 
             <div class="carrito-acciones" (click)="$event.stopPropagation()">
               <button type="button" class="btn btn-dark" id="boton-elegir" (click)="elegirVuelo(vuelo)">{{ 'flights.select' | translate }}</button>
+              <!-- Gestionar alerta de precio (SCRUM-72) -->
+              <button
+                type="button"
+                class="btn btn-alerta"
+                [class.activo]="tieneAlertaActiva(vuelo.id)"
+                [attr.aria-label]="(alertaDe(vuelo.id) ? 'flights.alertManage' : 'flights.alertAdd') | translate"
+                [title]="(alertaDe(vuelo.id) ? 'flights.alertManage' : 'flights.alertAdd') | translate"
+                (click)="abrirModalAlerta(vuelo)">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+              </button>
               <!-- Agregar o quitar de favoritos -->
           <button
             type="button"
@@ -133,7 +147,66 @@
 
       <div class="modal-acciones">
         <button type="button" class="btn btn-dark" (click)="elegirDesdeDetalle(v)">{{ 'flights.select' | translate }}</button>
+        <button type="button" class="btn btn-outline btn-alerta-modal" (click)="abrirModalAlerta(v)">
+          🔔 {{ (alertaDe(v.id) ? 'flights.alertManage' : 'flights.alertAdd') | translate }}
+        </button>
         <button type="button" class="btn btn-primary" (click)="agregarDesdeDetalle(v)">🛒 {{ 'flights.addToCart' | translate }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (alertaModalVuelo(); as av) {
+  <div class="modal-overlay" (click)="cerrarModalAlerta()">
+    <div class="modal-vuelo modal-alerta" role="dialog" aria-modal="true" aria-labelledby="alerta-modal-titulo"
+      (click)="$event.stopPropagation()">
+
+      <button type="button" class="modal-cerrar" [attr.aria-label]="'flights.close' | translate" (click)="cerrarModalAlerta()">✕</button>
+
+      <span class="section-eyebrow">{{ 'flights.alertModalEyebrow' | translate }}</span>
+      <h3 id="alerta-modal-titulo" class="modal-ruta">{{ 'flights.alertModalTitle' | translate }}</h3>
+
+      <p class="alerta-resumen">
+        <strong>
+          {{ av.aeropuertoOrigen?.ciudad }} ({{ av.aeropuertoOrigen?.codigoIata }})
+          →
+          {{ av.aeropuertoDestino?.ciudad }} ({{ av.aeropuertoDestino?.codigoIata }})
+        </strong>
+        <span>{{ av.fechaSalida }} · {{ 'flights.alertCurrentPrice' | translate }}: ${{ av.precioVuelo }}</span>
+      </p>
+
+      <div class="alerta-campo">
+        <label class="alerta-label" for="alerta-precio-objetivo">{{ 'flights.alertTargetLabel' | translate }}</label>
+        <input
+          id="alerta-precio-objetivo"
+          type="number"
+          min="1"
+          step="100"
+          class="alerta-input"
+          [placeholder]="'flights.alertTargetPlaceholder' | translate"
+          [value]="alertaPrecioObjetivo()"
+          (input)="alertaPrecioObjetivo.set($any($event.target).value)" />
+        <small class="alerta-hint">{{ 'flights.alertTargetHint' | translate }}</small>
+      </div>
+
+      <label class="alerta-check">
+        <input type="checkbox" [checked]="alertaActiva()" (change)="alertaActiva.set($any($event.target).checked)" />
+        <span>{{ 'flights.alertActiveLabel' | translate }}</span>
+      </label>
+
+      @if (alertaError()) {
+        <p class="mensaje-error" role="alert">{{ alertaError() }}</p>
+      }
+
+      <div class="alerta-modal-acciones">
+        @if (alertaDe(av.id)) {
+          <button type="button" class="btn btn-alerta-eliminar" [disabled]="alertaGuardando()" (click)="eliminarAlertaActual()">
+            {{ 'flights.alertDelete' | translate }}
+          </button>
+        }
+        <button type="button" class="btn btn-dark" [disabled]="alertaGuardando()" (click)="guardarAlerta()">
+          {{ (alertaGuardando() ? 'flights.alertSaving' : 'flights.alertSave') | translate }}
+        </button>
       </div>
     </div>
   </div>

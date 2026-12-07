@@ -4,6 +4,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { VueloService } from '../../services/vuelo';
 import { Vuelo } from '../../Models/Vuelo';
+import { AlertaPrecio } from '../../Models/AlertaPrecio';
+import { AlertaPrecioService } from '../../services/alerta-precio-service';
 import { CarritoService } from '../../services/carritoService';
 import { Auth } from '../../services/auth';
 import { TranslatePipe } from '../../pipes/translate.pipe';
@@ -21,6 +23,7 @@ import { firstValueFrom } from 'rxjs';
 })
 export class Vuelos implements OnInit {
   private readonly vueloService = inject(VueloService);
+  private readonly alertaPrecioService = inject(AlertaPrecioService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly carritoService = inject(CarritoService);
@@ -43,6 +46,12 @@ export class Vuelos implements OnInit {
 
   private http = inject(HttpClient);
  favoritosIds = signal<number[]>([]);
+  protected readonly alertasPorVuelo = signal<Record<number, AlertaPrecio>>({});
+  protected readonly alertaModalVuelo = signal<Vuelo | null>(null);
+  protected readonly alertaPrecioObjetivo = signal('');
+  protected readonly alertaActiva = signal(true);
+  protected readonly alertaError = signal('');
+  protected readonly alertaGuardando = signal(false);
 
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
@@ -52,6 +61,7 @@ export class Vuelos implements OnInit {
       this.orden.set(params['orden'] ?? '');
       this.buscar();
       this.cargarFavoritos();
+      this.cargarAlertas();
 
     });
   }
@@ -266,8 +276,117 @@ async toggleFavorito(vuelo: any): Promise<void> {
 
 }
 
+  protected cargarAlertas(): void {
+    if (!this.auth.estaAutenticado()) {
+      this.alertasPorVuelo.set({});
+      return;
+    }
+    this.alertaPrecioService.obtenerTodas().subscribe({
+      next: (lista) => {
+        const mapa: Record<number, AlertaPrecio> = {};
+        for (const a of lista ?? []) {
+          mapa[a.vueloId] = a;
+        }
+        this.alertasPorVuelo.set(mapa);
+      },
+      error: () => this.alertasPorVuelo.set({}),
+    });
+  }
+
+  protected alertaDe(vueloId: string | number | undefined): AlertaPrecio | null {
+    if (vueloId === undefined) return null;
+    return this.alertasPorVuelo()[Number(vueloId)] ?? null;
+  }
+
+  protected tieneAlertaActiva(vueloId: string | number | undefined): boolean {
+    return Boolean(this.alertaDe(vueloId)?.activa);
+  }
+
+  protected abrirModalAlerta(vuelo: Vuelo): void {
+    if (!this.auth.estaAutenticado()) {
+      this.mostrarMensaje(this.mensajeError, this.i18n.t('flights.alertLoginRequired'));
+      return;
+    }
+    const existente = this.alertaDe(vuelo.id);
+    this.alertaModalVuelo.set(vuelo);
+    this.alertaPrecioObjetivo.set(
+      existente?.precioObjetivo != null ? String(existente.precioObjetivo) : ''
+    );
+    this.alertaActiva.set(existente ? existente.activa : true);
+    this.alertaError.set('');
+  }
+
+  protected cerrarModalAlerta(): void {
+    if (this.alertaGuardando()) return;
+    this.alertaModalVuelo.set(null);
+    this.alertaError.set('');
+  }
+
+  protected guardarAlerta(): void {
+    const vuelo = this.alertaModalVuelo();
+    if (!vuelo || vuelo.id === undefined) return;
+    this.alertaError.set('');
+
+    const rawObjetivo = this.alertaPrecioObjetivo().trim();
+    let precioObjetivo: number | null = null;
+    if (rawObjetivo !== '') {
+      const parsed = Number(rawObjetivo);
+      if (Number.isNaN(parsed) || parsed <= 0) {
+        this.alertaError.set(this.i18n.t('flights.alertTargetInvalid'));
+        return;
+      }
+      precioObjetivo = parsed;
+    }
+
+    const vueloId = Number(vuelo.id);
+    this.alertaGuardando.set(true);
+    this.alertaPrecioService
+      .crearOActualizar(vueloId, { precioObjetivo, activa: this.alertaActiva() })
+      .subscribe({
+        next: (guardada) => {
+          this.alertasPorVuelo.update((mapa) => ({ ...mapa, [guardada.vueloId]: guardada }));
+          this.alertaModalVuelo.set(null);
+          this.mostrarMensaje(this.mensajeExito, this.i18n.t('flights.alertSaved'));
+        },
+        error: (err: HttpErrorResponse) => {
+          this.alertaError.set(err.error?.message || this.i18n.t('common.error'));
+        },
+      })
+      .add(() => this.alertaGuardando.set(false));
+  }
+
+  protected eliminarAlertaActual(): void {
+    const vuelo = this.alertaModalVuelo();
+    if (!vuelo || vuelo.id === undefined) return;
+    const existente = this.alertaDe(vuelo.id);
+    if (!existente) return;
+
+    this.alertaGuardando.set(true);
+    this.alertaPrecioService
+      .eliminar(existente.id)
+      .subscribe({
+        next: () => {
+          this.alertasPorVuelo.update((mapa) => {
+            const copia = { ...mapa };
+            delete copia[existente.vueloId];
+            return copia;
+          });
+          this.alertaModalVuelo.set(null);
+          this.mostrarMensaje(this.mensajeExito, this.i18n.t('flights.alertDeleted'));
+        },
+        error: (err: HttpErrorResponse) => {
+          this.alertaError.set(err.error?.message || this.i18n.t('common.error'));
+        },
+      })
+      .add(() => this.alertaGuardando.set(false));
+  }
+
   @HostListener('document:keydown.escape')
   onEscape() {
+    if (this.alertaModalVuelo()) {
+      this.cerrarModalAlerta();
+      return;
+    }
     this.cerrarDetalle();
   }
 }
