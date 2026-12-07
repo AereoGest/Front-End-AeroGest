@@ -45,6 +45,7 @@
             <li><a routerLink="/millas">{{ 'footer.frequentFlyer' | translate }}</a></li>
             <li><a routerLink="/carrito">{{ 'nav.cart' | translate }}</a></li>
             <li><a routerLink="/favoritos">{{ 'nav.favorites' | translate }}</a></li>
+            <li><a routerLink="/alertas">{{ 'nav.priceAlerts' | translate }}</a></li>
             @if (auth.esEmpleado() || auth.esAdmin()) {
               <li><a routerLink="/check-in-mostrador">{{ 'footer.deskCheckin' | translate }}</a></li>
             }
