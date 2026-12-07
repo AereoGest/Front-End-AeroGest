@@ -1,0 +1,155 @@
+<section class="alerts-page">
+  <div class="container">
+    <header class="alerts-header">
+      <div>
+        <span class="alerts-eyebrow">{{ 'alerts.eyebrow' | translate }}</span>
+        <h1 class="alerts-title">{{ 'alerts.title' | translate }}</h1>
+        <p class="alerts-subtitle">{{ 'alerts.subtitle' | translate }}</p>
+      </div>
+
+      <div class="alerts-stats" aria-live="polite">
+        <div class="stat-pill">
+          <span class="stat-value">{{ cantidadActivas() }}</span>
+          <span class="stat-label">{{ 'alerts.statActive' | translate }}</span>
+        </div>
+        <div class="stat-pill stat-pill--success">
+          <span class="stat-value">{{ cantidadBajaron() }}</span>
+          <span class="stat-label">{{ 'alerts.statDrops' | translate }}</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="alerts-tabs" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="filtro() === 'activas'"
+        [attr.aria-selected]="filtro() === 'activas'"
+        (click)="cambiarFiltro('activas')">
+        {{ 'alerts.tabActive' | translate }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="filtro() === 'todas'"
+        [attr.aria-selected]="filtro() === 'todas'"
+        (click)="cambiarFiltro('todas')">
+        {{ 'alerts.tabAll' | translate }}
+      </button>
+    </div>
+
+    @if (mensaje()) {
+      <div
+        class="mensaje"
+        role="status"
+        [class.mensaje-success]="tipoMensaje() === 'success'"
+        [class.mensaje-error]="tipoMensaje() === 'error'">
+        {{ mensaje() }}
+        @if (mostrarLinkCarrito()) {
+          <a routerLink="/carrito" class="mensaje-link">{{ 'alerts.viewCart' | translate }}</a>
+        }
+      </div>
+    }
+
+    @if (cargando()) {
+      <div class="estado-vacio" role="status">
+        {{ 'alerts.loading' | translate }}
+      </div>
+    } @else if (errorCarga()) {
+      <div class="estado-vacio">
+        <p class="titulo-vacio">{{ 'alerts.loadError' | translate }}</p>
+        <button type="button" class="btn btn-dark" (click)="cargar()">
+          {{ 'alerts.retry' | translate }}
+        </button>
+      </div>
+    } @else if (alertas().length === 0) {
+      <div class="estado-vacio">
+        <div class="campana-vacia" aria-hidden="true">🔔</div>
+        <p class="titulo-vacio">
+          {{ (filtro() === 'activas' ? 'alerts.emptyActiveTitle' : 'alerts.emptyAllTitle') | translate }}
+        </p>
+        <p class="texto-vacio">{{ 'alerts.emptyDesc' | translate }}</p>
+        <a routerLink="/vuelos" class="btn btn-dark">{{ 'alerts.emptyCta' | translate }}</a>
+      </div>
+    } @else {
+      <div class="alerts-list">
+        @for (alerta of alertas(); track alerta.id) {
+          <article class="alert-card" [class.alert-card--pausada]="!alerta.activa">
+            <div class="alert-main">
+              <div class="alert-badges">
+                <span class="status-badge" [class.status-badge--active]="alerta.activa" [class.status-badge--paused]="!alerta.activa">
+                  {{ (alerta.activa ? 'alerts.statusActive' : 'alerts.statusPaused') | translate }}
+                </span>
+
+                @if (alerta.diferenciaPrecio < 0) {
+                  <span class="diff-badge diff-badge--drop">
+                    ↓ {{ 'alerts.priceDropped' | translate:{ amount: formatearPrecio(alerta.diferenciaPrecio) } }}
+                  </span>
+                } @else if (alerta.diferenciaPrecio > 0) {
+                  <span class="diff-badge diff-badge--up">
+                    ↑ {{ 'alerts.priceIncreased' | translate:{ amount: formatearPrecio(alerta.diferenciaPrecio) } }}
+                  </span>
+                } @else {
+                  <span class="diff-badge diff-badge--same">
+                    {{ 'alerts.priceUnchanged' | translate }}
+                  </span>
+                }
+              </div>
+
+              <h2 class="alert-route">{{ alerta.rutaVuelo }}</h2>
+
+              <p class="alert-meta">
+                {{ alerta.fechaSalida }} · {{ formatearHora(alerta.horaSalida) }} - {{ formatearHora(alerta.horaLlegada) }}
+                · {{ (alerta.escala ? 'flights.layover' : 'flights.direct') | translate }}
+                · {{ 'flights.status' | translate }}: {{ alerta.estadoVuelo }}
+              </p>
+
+              <p class="alert-created">
+                {{ 'alerts.createdOn' | translate }} {{ alerta.fechaCreacion | date:'dd/MM/yyyy' }}
+                @if (alerta.precioObjetivo != null) {
+                  · <strong>{{ 'alerts.targetPrice' | translate }}: {{ formatearPrecio(alerta.precioObjetivo) }}</strong>
+                }
+              </p>
+            </div>
+
+            <div class="alert-prices">
+              <span class="price-label">{{ 'alerts.currentPrice' | translate }}</span>
+              <span class="price-current">{{ formatearPrecio(alerta.precioActual) }}</span>
+              <span class="price-ref">
+                {{ 'alerts.referencePrice' | translate }}: {{ formatearPrecio(alerta.precioReferencia) }}
+              </span>
+            </div>
+
+            <div class="alert-actions">
+              <button
+                type="button"
+                class="btn btn-dark"
+                [disabled]="agregandoVueloId() === alerta.vueloId || alerta.estadoVuelo === 'CANCELADO'"
+                (click)="agregarAlCarrito(alerta.vueloId)">
+                {{ (agregandoVueloId() === alerta.vueloId ? 'alerts.adding' : 'alerts.addToCart') | translate }}
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-toggle"
+                [disabled]="procesandoId() === alerta.id"
+                (click)="alternarEstado(alerta)">
+                {{ (alerta.activa ? 'alerts.pause' : 'alerts.activate') | translate }}
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-eliminar"
+                [disabled]="procesandoId() === alerta.id"
+                (click)="eliminar(alerta)">
+                {{ 'alerts.delete' | translate }}
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+</section>

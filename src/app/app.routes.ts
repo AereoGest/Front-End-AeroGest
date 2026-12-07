@@ -31,6 +31,7 @@ import { AeropuertosAdmin } from './pages/Admin/aeropuertos-admin/aeropuertos-ad
 import { Settings } from './pages/settings/settings';
 import { MisMillas } from './pages/mis-millas/mis-millas';
 import { Ayuda } from './pages/ayuda/ayuda';
+import { AlertasPrecio } from './pages/alertas-precio/alertas-precio';
 
 export const routes: Routes = [
     { path: "", component: Home },
@@ -59,6 +60,8 @@ export const routes: Routes = [
     { path: "misReservas", redirectTo: "reservas" },
     { path: "carrito", component: MiCarrito, canActivate: [authGuard] },
     {path: "favoritos", component: Favoritos, canActivate: [authGuard]},
+    { path: "alertas", component: AlertasPrecio, canActivate: [authGuard] },
+    { path: "alertas-precio", redirectTo: "alertas" },
     {path: "forgot-password", component: ForgotPassword},
     {path: "reset-password", component: ResetPassword},
     {path: "asientos", component: Asientos},
