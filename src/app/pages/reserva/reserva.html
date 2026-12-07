@@ -209,6 +209,12 @@
 
       <aside class="order-summary" aria-labelledby="titulo-resumen">
         <h2 id="titulo-resumen">{{ 'booking.summaryTitle' | translate }}</h2>
+        @if (descuentoVuelo(); as promo) {
+          <p class="staff-discount-badge" role="status">
+            {{ 'booking.promoFlightBadge' | translate:{ percent: promo.porcentaje } }}
+            @if (promo.descripcion) { · {{ promo.descripcion }} }
+          </p>
+        }
         @if (aplicaDescuentoPersonal() && tasaDescuentoPersonal() > 0) {
           <p class="staff-discount-badge" role="status">
             {{ 'booking.staffDiscountBadge' | translate:{ rate: formatearPorcentaje(tasaDescuentoPersonal()) } }}

@@ -66,8 +66,15 @@
             </div>
             
             <div class="dest-card-price">
-              <span class="dest-price-from">{{ 'flights.from' | translate }}</span>
-              <span class="dest-price-amount">${{ vuelo.precioVuelo }}</span>
+              @if (descuentoDe(vuelo); as promo) {
+                <span class="promo-badge">{{ 'flights.promoBadge' | translate:{ percent: promo.porcentaje } }}</span>
+                <span class="dest-price-from">{{ 'flights.from' | translate }}</span>
+                <span class="dest-price-original">${{ vuelo.precioVuelo }}</span>
+                <span class="dest-price-amount dest-price-promo">${{ promo.precioConDescuento }}</span>
+              } @else {
+                <span class="dest-price-from">{{ 'flights.from' | translate }}</span>
+                <span class="dest-price-amount">${{ vuelo.precioVuelo }}</span>
+              }
             </div>
 
             <div class="carrito-acciones" (click)="$event.stopPropagation()">
@@ -127,8 +134,18 @@
       </dl>
 
       <div class="modal-precio">
-        <span class="dest-price-from">{{ 'flights.from' | translate }}</span>
-        <span class="dest-price-amount">${{ v.precioVuelo }}</span>
+        @if (descuentoDe(v); as promo) {
+          <span class="promo-badge">
+            {{ 'flights.promoBadge' | translate:{ percent: promo.porcentaje } }}
+            @if (promo.descripcion) { · {{ promo.descripcion }} }
+          </span>
+          <span class="dest-price-from">{{ 'flights.from' | translate }}</span>
+          <span class="dest-price-original">${{ v.precioVuelo }}</span>
+          <span class="dest-price-amount dest-price-promo">${{ promo.precioConDescuento }}</span>
+        } @else {
+          <span class="dest-price-from">{{ 'flights.from' | translate }}</span>
+          <span class="dest-price-amount">${{ v.precioVuelo }}</span>
+        }
       </div>
 
       <div class="modal-acciones">

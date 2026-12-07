@@ -16,6 +16,8 @@ import { MercadoPagoService } from './mercadoPagoService';
 import { ReservaService } from './reservaService';
 import { Asiento, AsientoService as AsientoDataService } from './asiento';
 import { Auth } from './auth';
+import { DescuentoVuelo } from '../Models/DescuentoVuelo';
+import { DescuentoVueloService } from './descuento-vuelo-service';
 
 // Lo que guarda la página de asientos en sessionStorage.
 interface AsientoSeleccionado {
@@ -74,6 +76,7 @@ export function etiquetaEquipaje(equipaje: Equipaje): string {
 export class CheckoutService {
   readonly item = signal<CarritoItem | null>(null);
   readonly vuelo = signal<Vuelo | null>(null);
+  readonly descuentoVuelo = signal<DescuentoVuelo | null>(null);
   readonly capacidadCarga = signal<CapacidadCargaVuelo | null>(null);
   readonly equipajes = signal<Equipaje[]>([]);
   readonly asistencias = signal<Asistencia[]>([]);
@@ -88,8 +91,12 @@ export class CheckoutService {
   // Se guardan los datos con los que se creó: si cambian, se crea una nueva con los datos correctos.
   private reservaPendiente: { id: number; datos: string } | null = null;
 
+  readonly precioUnitarioVuelo = computed(
+    () => this.descuentoVuelo()?.precioConDescuento ?? this.vuelo()?.precioVuelo ?? 0
+  );
+
   readonly tarifaBase = computed(
-    () => (this.vuelo()?.precioVuelo ?? 0) * this.pasajeros().length
+    () => Math.round(this.precioUnitarioVuelo() * this.pasajeros().length)
   );
 
   readonly lineasExtras = computed(() => {
@@ -207,7 +214,8 @@ export class CheckoutService {
     private mercadoPagoService: MercadoPagoService,
     private reservaService: ReservaService,
     private asientoDataService: AsientoDataService,
-    private auth: Auth
+    private auth: Auth,
+    private descuentoVueloService: DescuentoVueloService
   ) {}
 
   // Carga el carrito y todo lo que hace falta para la reserva.
@@ -259,9 +267,13 @@ export class CheckoutService {
               capacidadCarga: this.vueloService.obtenerCapacidadCarga(item.vueloId).pipe(
                 catchError(() => of(null))
               ),
+              descuentoVuelo: this.descuentoVueloService.obtenerVigentePorVuelo(item.vueloId).pipe(
+                catchError(() => of(null))
+              ),
             }).pipe(
-              tap(({ asientosVuelo, capacidadCarga }) => {
+              tap(({ asientosVuelo, capacidadCarga, descuentoVuelo }) => {
                 this.capacidadCarga.set(capacidadCarga);
+                this.descuentoVuelo.set(descuentoVuelo);
                 if (!mismoCarrito) {
                   this.pasajeros.set(this.crearPasajeros(item.cantidad, item.vueloId, asientosVuelo));
                   this.reservaPendiente = null;

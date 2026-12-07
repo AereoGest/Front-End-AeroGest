@@ -1219,4 +1219,5 @@ export const en: Record<TranslationKey, string> = {
   'adminDiscounts.errDatesRequired': 'Start and end dates are required.',
   'adminDiscounts.errDateOrder': 'End date cannot be earlier than start date.',
   'flights.promoBadge': '{percent}% OFF',
+  'booking.promoFlightBadge': 'Active promotion: {percent}% off base flight fare',
 };

@@ -1219,6 +1219,7 @@ export const es = {
   'adminDiscounts.errDatesRequired': 'Indicá las fechas de inicio y fin.',
   'adminDiscounts.errDateOrder': 'La fecha de fin no puede ser anterior a la de inicio.',
   'flights.promoBadge': '-{percent}% OFF',
+  'booking.promoFlightBadge': 'Promoción activa: -{percent}% en la tarifa base del vuelo',
 };
 
 export type TranslationKey = keyof typeof es;

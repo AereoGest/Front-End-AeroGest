@@ -116,4 +116,49 @@ describe('CheckoutService', () => {
     expect(service.descuentoPersonal()).toBe(50820);
     expect(service.total()).toBe(76230);
   });
+
+  it('aplica descuento promocional vigente sobre el precio base del vuelo', () => {
+    service.vuelo.set({
+      id: '15',
+      precioVuelo: 100000,
+    } as any);
+    service.descuentoVuelo.set({
+      id: 1,
+      vueloId: 15,
+      rutaVuelo: 'Buenos Aires (EZE) → Córdoba (COR)',
+      fechaSalidaVuelo: '2026-12-20',
+      precioOriginal: 100000,
+      precioConDescuento: 80000,
+      porcentaje: 20,
+      descripcion: 'Promo verano',
+      fechaInicio: '2026-12-01',
+      fechaFin: '2026-12-31',
+      activo: true,
+      vigente: true,
+    });
+    service.tarifas.set({ tasaImpuesto: 0.21, tasaServicio: 0.05, tasaDescuentoPersonal: 0.4 });
+    service.pasajeros.set([
+      {
+        asiento: '',
+        claseAsiento: '',
+        precioAsiento: 0,
+        nombre: 'Sofía',
+        apellido: 'López',
+        tipoDocumento: 'DNI',
+        documento: '38123456',
+        fechaNacimiento: '1994-03-10',
+        email: '',
+        equipajeIds: [],
+        asistenciaId: '',
+      },
+    ]);
+
+    (auth as any).rolActual.set('ROLE_USUARIO');
+    expect(service.precioUnitarioVuelo()).toBe(80000);
+    expect(service.tarifaBase()).toBe(80000);
+    // 80000 + 16800 (21%) = 96800; serv = round(96800 * 0.05) = 4840; total = 101640
+    expect(service.impuestos()).toBe(16800);
+    expect(service.servicio()).toBe(4840);
+    expect(service.total()).toBe(101640);
+  });
 });
