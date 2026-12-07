@@ -28,6 +28,7 @@ import { AsignacionesAdmin } from './pages/Admin/asignaciones-admin/asignaciones
 import { UsuariosAdmin } from './pages/Admin/usuarios-admin/usuarios-admin';
 import { VentasAdmin } from './pages/Admin/ventas-admin/ventas-admin';
 import { AeropuertosAdmin } from './pages/Admin/aeropuertos-admin/aeropuertos-admin';
+import { DescuentosAdmin } from './pages/Admin/descuentos-admin/descuentos-admin';
 import { Settings } from './pages/settings/settings';
 import { MisMillas } from './pages/mis-millas/mis-millas';
 import { Ayuda } from './pages/ayuda/ayuda';
@@ -50,6 +51,7 @@ export const routes: Routes = [
     {path: "listaUsuariosAdmin", component: UsuariosAdmin, canActivate: [adminGuard]},
     {path: "ventasAdmin", component: VentasAdmin, canActivate: [adminGuard]},
     {path: "aeropuertosAdmin", component: AeropuertosAdmin, canActivate: [adminGuard]},
+    {path: "descuentosAdmin", component: DescuentosAdmin, canActivate: [adminGuard]},
     { path: "verify", component: Verify },
     { path: "checkoutReserva", component: Reserva, canActivate: [authGuard] },
     {path: "checkoutReserva/pago", component: Pago, canActivate: [checkoutPagoGuard, authGuard] },
