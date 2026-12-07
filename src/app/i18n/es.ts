@@ -1171,6 +1171,25 @@ export const es = {
   'help.hoursLabel': 'Horario de atención',
   'help.hoursValue': 'Todos los días, de 08:00 a 22:00 hs',
   'help.phoneLabel': 'Atención telefónica',
+  // ── Alertas de precios (SCRUM-72) ──
+  'flights.alertAdd': 'Crear alerta de precio',
+  'flights.alertManage': 'Gestionar alerta de precio',
+  'flights.alertActiveBadge': 'Alerta activa',
+  'flights.alertPausedBadge': 'Alerta pausada',
+  'flights.alertLoginRequired': 'Iniciá sesión para gestionar alertas de precio.',
+  'flights.alertModalEyebrow': 'Alerta de precio',
+  'flights.alertModalTitle': 'Monitorear precio del vuelo',
+  'flights.alertCurrentPrice': 'Precio actual',
+  'flights.alertTargetLabel': 'Precio objetivo (opcional)',
+  'flights.alertTargetPlaceholder': 'Dejalo vacío para recibir aviso ante cualquier cambio',
+  'flights.alertTargetHint': 'Te avisaremos automáticamente por correo cuando cambie el precio de este vuelo.',
+  'flights.alertActiveLabel': 'Alerta activa',
+  'flights.alertTargetInvalid': 'El precio objetivo debe ser mayor a 0.',
+  'flights.alertSave': 'Guardar alerta',
+  'flights.alertSaving': 'Guardando...',
+  'flights.alertDelete': 'Eliminar alerta',
+  'flights.alertSaved': 'Alerta de precio guardada correctamente.',
+  'flights.alertDeleted': 'Alerta de precio eliminada.',
 };
 
 export type TranslationKey = keyof typeof es;
