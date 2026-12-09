@@ -70,6 +70,7 @@ describe('Footer', () => {
     expect(hrefs).toContain('/millas');
     expect(hrefs).toContain('/carrito');
     expect(hrefs).toContain('/favoritos');
+    expect(hrefs).toContain('/alertas');
     expect(hrefs).toContain('/perfil');
     expect(hrefs).toContain('/settings');
     expect(hrefs).toContain('/ayuda');
