@@ -1224,6 +1224,25 @@ export const es = {
   'adminDiscounts.errDateOrder': 'La fecha de fin no puede ser anterior a la de inicio.',
   'flights.promoBadge': '-{percent}% OFF',
   'booking.promoFlightBadge': 'Promoción activa: -{percent}% en la tarifa base del vuelo',
+  // ── Alertas de precios (SCRUM-72) ──
+  'flights.alertAdd': 'Crear alerta de precio',
+  'flights.alertManage': 'Gestionar alerta de precio',
+  'flights.alertActiveBadge': 'Alerta activa',
+  'flights.alertPausedBadge': 'Alerta pausada',
+  'flights.alertLoginRequired': 'Iniciá sesión para gestionar alertas de precio.',
+  'flights.alertModalEyebrow': 'Alerta de precio',
+  'flights.alertModalTitle': 'Monitorear precio del vuelo',
+  'flights.alertCurrentPrice': 'Precio actual',
+  'flights.alertTargetLabel': 'Precio objetivo (opcional)',
+  'flights.alertTargetPlaceholder': 'Dejalo vacío para recibir aviso ante cualquier cambio',
+  'flights.alertTargetHint': 'Te avisaremos automáticamente por correo cuando cambie el precio de este vuelo.',
+  'flights.alertActiveLabel': 'Alerta activa',
+  'flights.alertTargetInvalid': 'El precio objetivo debe ser mayor a 0.',
+  'flights.alertSave': 'Guardar alerta',
+  'flights.alertSaving': 'Guardando...',
+  'flights.alertDelete': 'Eliminar alerta',
+  'flights.alertSaved': 'Alerta de precio guardada correctamente.',
+  'flights.alertDeleted': 'Alerta de precio eliminada.',
 };
 
 export type TranslationKey = keyof typeof es;
