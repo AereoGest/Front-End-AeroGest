@@ -30,6 +30,7 @@ import { VentasAdmin } from './pages/Admin/ventas-admin/ventas-admin';
 import { AeropuertosAdmin } from './pages/Admin/aeropuertos-admin/aeropuertos-admin';
 import { Settings } from './pages/settings/settings';
 import { MisMillas } from './pages/mis-millas/mis-millas';
+import { Reviews } from './pages/reviews/reviews';
 
 export const routes: Routes = [
     { path: "", component: Home },
@@ -63,5 +64,6 @@ export const routes: Routes = [
     {path: "check-in", redirectTo: "reservas"},
     {path: "check-in-mostrador", component: CheckinMostrador, canActivate: [empleadoGuard]},
     {path: "mis-asignaciones", component: MisAsignaciones, canActivate: [empleadoGuard]},
+    { path: 'reviews', component: Reviews },
     { path: "**", redirectTo: "" }
 ];
