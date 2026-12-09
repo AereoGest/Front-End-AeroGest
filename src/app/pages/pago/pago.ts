@@ -159,6 +159,7 @@ export class Pago implements OnDestroy {
   protected readonly vuelo = this.checkout.vuelo;
   protected readonly itemId = computed(() => this.checkout.item()?.id ?? null);
   protected readonly pasajeros = this.checkout.pasajeros;
+  protected readonly descuentoVuelo = this.checkout.descuentoVuelo;
   private readonly publicKey = this.checkout.publicKey;
 
   // Resumen de precios (se calcula en el servicio, lo usan las dos páginas).

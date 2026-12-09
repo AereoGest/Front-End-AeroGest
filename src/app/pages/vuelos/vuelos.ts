@@ -4,6 +4,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { VueloService } from '../../services/vuelo';
 import { Vuelo } from '../../Models/Vuelo';
+import { DescuentoVuelo } from '../../Models/DescuentoVuelo';
+import { DescuentoVueloService } from '../../services/descuento-vuelo-service';
 import { CarritoService } from '../../services/carritoService';
 import { Auth } from '../../services/auth';
 import { TranslatePipe } from '../../pipes/translate.pipe';
@@ -21,6 +23,7 @@ import { firstValueFrom } from 'rxjs';
 })
 export class Vuelos implements OnInit {
   private readonly vueloService = inject(VueloService);
+  private readonly descuentoVueloService = inject(DescuentoVueloService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly carritoService = inject(CarritoService);
@@ -29,6 +32,7 @@ export class Vuelos implements OnInit {
   protected readonly hoy = formatearFechaIsoLocal(new Date());
 
   protected readonly vuelos = signal<Vuelo[]>([]);
+  protected readonly descuentosPorVuelo = signal<Record<number, DescuentoVuelo>>({});
   protected readonly vueloDetalle = signal<Vuelo | null>(null);
   protected readonly cargando = signal(false);
   protected readonly error = signal('');
@@ -50,6 +54,7 @@ export class Vuelos implements OnInit {
       this.destino.set(this.limpiarCiudad(params['destino'] ?? ''));
       this.fechaIda.set(params['fecha'] ?? '');
       this.orden.set(params['orden'] ?? '');
+      this.cargarDescuentosVigentes();
       this.buscar();
       this.cargarFavoritos();
 
@@ -73,7 +78,7 @@ export class Vuelos implements OnInit {
       next: (vuelos) => {
         const vigentes = (vuelos ?? []).filter((v) => !this.yaSalio(v));
         if (this.orden() === 'precio') {
-          vigentes.sort((a, b) => (a.precioVuelo ?? 0) - (b.precioVuelo ?? 0));
+          vigentes.sort((a, b) => this.precioEfectivo(a) - this.precioEfectivo(b));
         }
         this.vuelos.set(vigentes);
       },
@@ -124,6 +129,31 @@ export class Vuelos implements OnInit {
       error: (error: HttpErrorResponse) => {
         this.mostrarMensaje(this.mensajeError, error.error?.message || this.i18n.t('common.error'));
       }
+    });
+  }
+
+  protected descuentoDe(vuelo: Vuelo): DescuentoVuelo | null {
+    if (vuelo.id === undefined) return null;
+    return this.descuentosPorVuelo()[Number(vuelo.id)] ?? null;
+  }
+
+  protected precioEfectivo(vuelo: Vuelo): number {
+    return this.descuentoDe(vuelo)?.precioConDescuento ?? vuelo.precioVuelo ?? 0;
+  }
+
+  private cargarDescuentosVigentes(): void {
+    this.descuentoVueloService.obtenerVigentes().subscribe({
+      next: (lista) => {
+        const mapa: Record<number, DescuentoVuelo> = {};
+        for (const d of lista ?? []) {
+          mapa[d.vueloId] = d;
+        }
+        this.descuentosPorVuelo.set(mapa);
+        if (this.orden() === 'precio' && this.vuelos().length > 0) {
+          this.vuelos.update((arr) => [...arr].sort((a, b) => this.precioEfectivo(a) - this.precioEfectivo(b)));
+        }
+      },
+      error: () => this.descuentosPorVuelo.set({}),
     });
   }
 

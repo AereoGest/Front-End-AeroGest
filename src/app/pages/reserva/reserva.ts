@@ -64,6 +64,7 @@ export class Reserva implements OnInit {
   protected readonly fechaMaximaNacimiento = hoyLocal();
 
   protected readonly vuelo = this.checkout.vuelo;
+  protected readonly descuentoVuelo = this.checkout.descuentoVuelo;
   protected readonly capacidadCarga = this.checkout.capacidadCarga;
   protected readonly pesoEquipajeSeleccionado = this.checkout.pesoEquipajeSeleccionado;
   protected readonly pesoRestanteCarga = this.checkout.pesoRestanteCarga;
