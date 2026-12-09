@@ -34,7 +34,8 @@
     <p class="form-error" role="alert">
       @switch (errorCarga()) {
         @case ('carritoVacio') { {{ 'booking.cartEmpty' | translate }} }
-        @case ('variosVuelos') { {{ 'booking.singleFlightOnly' | translate }} }
+        @case ('variosVuelos') { {{ 'booking.chooseFlightFromCart' | translate }} }
+        @case ('itemNoEncontrado') { {{ 'booking.itemNotFound' | translate }} }
         @case ('servidor') { {{ mensajeServidor() || ('booking.serverError' | translate) }} }
       }
     </p>

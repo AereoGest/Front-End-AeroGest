@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   FormField,
@@ -55,6 +55,7 @@ function hoyLocal(): string {
 export class Reserva implements OnInit {
   private readonly checkout = inject(CheckoutService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   protected readonly i18n = inject(I18nService);
 
   protected readonly tiposDocumento = TIPOS_DOCUMENTO;
@@ -141,7 +142,7 @@ export class Reserva implements OnInit {
     this.errorCarga.set(null);
     this.mensajeServidor.set('');
 
-    this.checkout.cargar().subscribe({
+    this.checkout.cargar(this.itemIdDeLaRuta()).subscribe({
       next: (errorCarrito) => this.errorCarga.set(errorCarrito),
       error: (error: HttpErrorResponse) => {
         this.mensajeServidor.set(error.error?.message ?? '');
@@ -149,7 +150,16 @@ export class Reserva implements OnInit {
       }
     }).add(() => this.cargando.set(false));
   }
+// Ítem del carrito que se está reservando (viene del botón "Reservar" de cada vuelo).
+private itemIdDeLaRuta(): number | null {
+  const valor = Number(this.route.snapshot.queryParamMap.get('item'));
+  return Number.isInteger(valor) && valor > 0 ? valor : null;
+}
 
+private queryItem(): { item: number } | undefined {
+  const id = this.itemIdDeLaRuta();
+  return id != null ? { item: id } : undefined;
+}
   protected continuarAlPago(): void {
     this.intentoContinuar.set(true);
     if (this.excedeCapacidadCarga()) {
@@ -157,7 +167,7 @@ export class Reserva implements OnInit {
     }
     submit(this.formulario, async () => {
       this.checkout.pasajerosListos.set(true);
-      await this.router.navigate(['/checkoutReserva/pago']);
+      await this.router.navigate(['/checkoutReserva/pago'], { queryParams: this.queryItem() });
       return undefined;
     });
   }

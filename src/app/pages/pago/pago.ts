@@ -157,6 +157,7 @@ export class Pago implements OnDestroy {
   protected readonly situacionesFiscales = SITUACIONES_FISCALES;
 
   protected readonly vuelo = this.checkout.vuelo;
+  protected readonly itemId = computed(() => this.checkout.item()?.id ?? null);
   protected readonly pasajeros = this.checkout.pasajeros;
   private readonly publicKey = this.checkout.publicKey;
 

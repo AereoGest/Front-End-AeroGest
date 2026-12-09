@@ -50,7 +50,7 @@ export interface LineaExtra {
 }
 
 // Problemas del carrito al cargar. El texto de cada caso está en reserva.html.
-export type ErrorCarrito = 'carritoVacio' | 'variosVuelos';
+export type ErrorCarrito = 'carritoVacio' | 'variosVuelos' | 'itemNoEncontrado';
 
 const CLAVE_ASIENTOS = 'asientos_seleccionados';
 
@@ -212,7 +212,8 @@ export class CheckoutService {
 
   // Carga el carrito y todo lo que hace falta para la reserva.
   // Si el carrito no cambió (por ejemplo, al volver desde la página de pago), mantiene lo que ya se cargó de los pasajeros.
-  cargar(): Observable<ErrorCarrito | null> {
+  // itemId: ítem del carrito que se está reservando. Sin itemId solo se puede seguir si hay un único vuelo.
+  cargar(itemId?: number | null): Observable<ErrorCarrito | null> {
     return forkJoin({
       carrito: this.carritoService.obtenerMiCarrito(),
       equipajes: this.equipajeService.obtenerTodos(),
@@ -230,20 +231,26 @@ export class CheckoutService {
         this.tarifas.set(datos.tarifas);
         this.publicKey.set(datos.publicKey);
 
-        // El backend arma una reserva por vuelo y, al aprobarse el pago, vacía todo el carrito.
-        // Por eso solo se permite pagar cuando el carrito tiene un único vuelo.
+        // El backend arma una reserva por vuelo y, al aprobarse el pago, quita del carrito solo ese vuelo.
+        // Con varios vuelos en el carrito, cada uno se reserva por separado indicando su ítem.
         const items = datos.carrito.items ?? [];
         if (items.length === 0) {
           return of<ErrorCarrito>('carritoVacio');
         }
-        if (items.length > 1) {
-          return of<ErrorCarrito>('variosVuelos');
-        }
 
-        const item = items[0];
+        let item = itemId != null ? items.find((i) => i.id === itemId) : undefined;
+        if (!item) {
+          if (itemId != null) {
+            return of<ErrorCarrito>('itemNoEncontrado');
+          }
+          if (items.length > 1) {
+            return of<ErrorCarrito>('variosVuelos');
+          }
+          item = items[0];
+        }
         const anterior = this.item();
         const mismoCarrito =
-          anterior?.vueloId === item.vueloId &&
+          anterior?.id === item.id && anterior?.vueloId === item.vueloId &&
           anterior?.cantidad === item.cantidad &&
           anterior?.claseVuelo === item.claseVuelo;
 

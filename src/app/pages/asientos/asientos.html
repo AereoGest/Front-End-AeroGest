@@ -50,7 +50,13 @@
             </div>
           }
           @case ('variosVuelos') {
-            <p>{{ 'seats.singleFlightOnly' | translate }}</p>
+            <p>{{ 'seats.chooseFlightFromCart' | translate }}</p>
+            <div class="seat-estado-acciones">
+              <a routerLink="/carrito" class="seat-btn-secundario">{{ 'seats.goToCart' | translate }}</a>
+            </div>
+          }
+           @case ('itemNoEncontrado') {
+            <p>{{ 'seats.itemNotFound' | translate }}</p>
             <div class="seat-estado-acciones">
               <a routerLink="/carrito" class="seat-btn-secundario">{{ 'seats.goToCart' | translate }}</a>
             </div>
