@@ -31,6 +31,7 @@ import { AeropuertosAdmin } from './pages/Admin/aeropuertos-admin/aeropuertos-ad
 import { DescuentosAdmin } from './pages/Admin/descuentos-admin/descuentos-admin';
 import { Settings } from './pages/settings/settings';
 import { MisMillas } from './pages/mis-millas/mis-millas';
+import { Reviews } from './pages/reviews/reviews';
 import { Ayuda } from './pages/ayuda/ayuda';
 import { AlertasPrecio } from './pages/alertas-precio/alertas-precio';
 
@@ -70,5 +71,6 @@ export const routes: Routes = [
     {path: "check-in", redirectTo: "reservas"},
     {path: "check-in-mostrador", component: CheckinMostrador, canActivate: [empleadoGuard]},
     {path: "mis-asignaciones", component: MisAsignaciones, canActivate: [empleadoGuard]},
+    { path: 'reviews', component: Reviews },
     { path: "**", redirectTo: "" }
 ];

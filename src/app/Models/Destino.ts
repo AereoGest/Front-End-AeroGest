@@ -1,4 +1,6 @@
 interface Destino {
+  id: number;
+  nombre: string;
   ciudad: string;
   pais: string;
   desde: string;

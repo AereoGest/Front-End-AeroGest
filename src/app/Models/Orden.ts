@@ -1,0 +1,1 @@
+export type Orden = 'recientes' | 'antiguas' | 'mayor' | 'menor';
