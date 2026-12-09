@@ -309,6 +309,8 @@ export const en: Record<TranslationKey, string> = {
   'seats.retry': 'Retry',
   'seats.cartEmpty': 'Your cart is empty. Choose a flight to select seats.',
   'seats.singleFlightOnly': 'You can only choose seats when you have a single flight in your cart.',
+    'seats.chooseFlightFromCart': 'Choose from your cart which flight you want to book.',
+  'seats.itemNotFound': 'That flight is no longer in your cart.',
   'seats.goToFlights': 'Search flights',
   'seats.goToCart': 'Go to cart',
   'seats.noSeats': 'This flight does not have seats configured yet.',
@@ -318,6 +320,8 @@ export const en: Record<TranslationKey, string> = {
   // Booking / checkout
   'booking.title': 'Complete your booking',
   'booking.loading': 'Loading your booking...',
+    'booking.chooseFlightFromCart': 'Choose from your cart which flight you want to book.',
+  'booking.itemNotFound': 'That flight is no longer in your cart.',
   'booking.cartEmpty': 'Your cart is empty. Choose a flight to continue.',
   'booking.singleFlightOnly': 'Currently you can only book one flight at a time. Leave a single flight in your cart to proceed.',
   'booking.serverError': 'Could not load your booking. Please try again.',

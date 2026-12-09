@@ -40,7 +40,7 @@
 
     <!-- El submit lo maneja el SDK de Mercado Pago (callbacks.onSubmit en pago.ts) -->
     <form #formularioPago id="mp-card-form" class="checkout-form" novalidate>
-      <a routerLink="/checkoutReserva" class="volver">{{ 'payment.backToPassengers' | translate }}</a>
+      <a routerLink="/checkoutReserva" [queryParams]="{ item: itemId() }" class="volver">{{ 'payment.backToPassengers' | translate }}</a>
 
       <!-- Facturación: formulario de signals -->
       <section class="checkout-section" aria-labelledby="titulo-facturacion">

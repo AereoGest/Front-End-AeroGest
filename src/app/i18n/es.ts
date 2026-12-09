@@ -307,6 +307,8 @@ export const es = {
   'seats.retry': 'Reintentar',
   'seats.cartEmpty': 'Tu carrito está vacío. Elegí un vuelo para seleccionar asientos.',
   'seats.singleFlightOnly': 'Solo podés elegir asientos cuando tenés un único vuelo en el carrito.',
+  'seats.chooseFlightFromCart': 'Elegí desde el carrito qué vuelo querés reservar.',
+  'seats.itemNotFound': 'Ese vuelo ya no está en tu carrito.',
   'seats.goToFlights': 'Buscar vuelos',
   'seats.goToCart': 'Ir al carrito',
   'seats.noSeats': 'Este vuelo no tiene asientos configurados todavía.',
@@ -316,6 +318,8 @@ export const es = {
   // Reserva / checkout
   'booking.title': 'Finalizá tu reserva',
   'booking.loading': 'Cargando tu reserva...',
+    'booking.chooseFlightFromCart': 'Elegí desde el carrito qué vuelo querés reservar.',
+  'booking.itemNotFound': 'Ese vuelo ya no está en tu carrito.',
   'booking.cartEmpty': 'Tu carrito está vacío. Elegí un vuelo para continuar.',
   'booking.singleFlightOnly': 'Por ahora solo podés reservar un vuelo a la vez. Dejá un único vuelo en el carrito para continuar.',
   'booking.serverError': 'No se pudo cargar tu reserva. Intentá nuevamente.',
