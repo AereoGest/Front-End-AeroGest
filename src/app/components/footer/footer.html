@@ -4,18 +4,18 @@
 
       <!-- Marca -->
       <div>
-        <div class="nav-logo">
+        <a routerLink="/" class="nav-logo nav-logo-link" [attr.aria-label]="'footer.homeLink' | translate">
           <div class="nav-logo-icon">
             <img
               src="/logo_aeroGest.png"
-              alt="Logo de AeroGest" width="200px" height="200px"
+              alt="Logo de AeroGest" width="200" height="200"
             >
           </div>
 
           <span class="nav-logo-text">
             Aero<span>Gest</span>
           </span>
-        </div>
+        </a>
 
         <p class="footer-brand-desc">
           {{ 'footer.brandDesc' | translate }}
@@ -29,19 +29,31 @@
         <ul class="footer-links">
           <li><a routerLink="/vuelos">{{ 'footer.searchFlights' | translate }}</a></li>
           <li><a routerLink="/vuelos" [queryParams]="{ orden: 'precio' }">{{ 'footer.cheapFlights' | translate }}</a></li>
-          <li><a routerLink="/">{{ 'home.popularDestinations' | translate }}</a></li>
+          <li><a routerLink="/" fragment="destinos">{{ 'home.popularDestinations' | translate }}</a></li>
         </ul>
       </div>
 
-      <!-- Servicios -->
+      <!-- Servicios / Cuenta -->
       <div>
-        <p class="footer-heading">{{ 'footer.services' | translate }}</p>
+        <p class="footer-heading">
+          {{ (auth.usuarioAutenticado() ? 'footer.services' : 'footer.account') | translate }}
+        </p>
 
         <ul class="footer-links">
-          <li><a routerLink="/reservas">{{ 'footer.myBookings' | translate }}</a></li>
-          <li><a routerLink="/reservas">{{ 'footer.checkinOnline' | translate }}</a></li>
-          <li><a routerLink="/carrito">{{ 'nav.cart' | translate }}</a></li>
-          <li><a routerLink="/favoritos">{{ 'nav.favorites' | translate }}</a></li>
+          @if (auth.usuarioAutenticado()) {
+            <li><a routerLink="/reservas">{{ 'footer.myBookings' | translate }}</a></li>
+            <li><a routerLink="/millas">{{ 'footer.frequentFlyer' | translate }}</a></li>
+            <li><a routerLink="/carrito">{{ 'nav.cart' | translate }}</a></li>
+            <li><a routerLink="/favoritos">{{ 'nav.favorites' | translate }}</a></li>
+            <li><a routerLink="/alertas">{{ 'nav.priceAlerts' | translate }}</a></li>
+            @if (auth.esEmpleado() || auth.esAdmin()) {
+              <li><a routerLink="/check-in-mostrador">{{ 'footer.deskCheckin' | translate }}</a></li>
+            }
+          } @else {
+            <li><a routerLink="/login">{{ 'footer.login' | translate }}</a></li>
+            <li><a routerLink="/register">{{ 'footer.register' | translate }}</a></li>
+            <li><a routerLink="/forgot-password">{{ 'footer.recoverPassword' | translate }}</a></li>
+          }
         </ul>
       </div>
 
@@ -50,9 +62,19 @@
         <p class="footer-heading">{{ 'footer.help' | translate }}</p>
 
         <ul class="footer-links">
-          <li><a href="mailto:soporte@aerogest.com">{{ 'footer.contact' | translate }}</a></li>
-          <li><a routerLink="/perfil">{{ 'nav.profile' | translate }}</a></li>
-          <li><a routerLink="/settings">{{ 'nav.settings' | translate }}</a></li>
+          <li><a routerLink="/ayuda">{{ 'footer.helpCenter' | translate }}</a></li>
+          @if (auth.usuarioAutenticado()) {
+            <li><a routerLink="/perfil">{{ 'nav.profile' | translate }}</a></li>
+            <li><a routerLink="/settings">{{ 'nav.settings' | translate }}</a></li>
+            @if (auth.esAdmin()) {
+              <li><a routerLink="/adminPanel">{{ 'nav.adminPanel' | translate }}</a></li>
+            } @else if (auth.esEmpleado()) {
+              <li><a routerLink="/mis-asignaciones">{{ 'footer.myAssignments' | translate }}</a></li>
+            }
+          } @else {
+            <li><a routerLink="/ayuda" fragment="politicas">{{ 'footer.policies' | translate }}</a></li>
+            <li><a routerLink="/ayuda" fragment="contacto">{{ 'footer.contact' | translate }}</a></li>
+          }
         </ul>
       </div>
 

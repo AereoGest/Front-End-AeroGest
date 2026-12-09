@@ -157,7 +157,9 @@ export class Pago implements OnDestroy {
   protected readonly situacionesFiscales = SITUACIONES_FISCALES;
 
   protected readonly vuelo = this.checkout.vuelo;
+  protected readonly itemId = computed(() => this.checkout.item()?.id ?? null);
   protected readonly pasajeros = this.checkout.pasajeros;
+  protected readonly descuentoVuelo = this.checkout.descuentoVuelo;
   private readonly publicKey = this.checkout.publicKey;
 
   // Resumen de precios (se calcula en el servicio, lo usan las dos páginas).
@@ -167,6 +169,9 @@ export class Pago implements OnDestroy {
   protected readonly totalAsientos = this.checkout.totalAsientos;
   protected readonly impuestos = this.checkout.impuestos;
   protected readonly servicio = this.checkout.servicio;
+  protected readonly aplicaDescuentoPersonal = this.checkout.aplicaDescuentoPersonal;
+  protected readonly tasaDescuentoPersonal = this.checkout.tasaDescuentoPersonal;
+  protected readonly descuentoPersonal = this.checkout.descuentoPersonal;
   protected readonly total = this.checkout.total;
   protected readonly asientosTexto = this.checkout.asientosTexto;
   

@@ -298,6 +298,23 @@ select.form-control {
   white-space: nowrap;
 }
 
+.staff-discount-badge {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.summary-line--descuento,
+.summary-line--descuento .summary-line-label {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
 .summary-total {
   display: flex;
   justify-content: space-between;
@@ -321,6 +338,27 @@ select.form-control {
   width: 100%;
   justify-content: center;
   margin-top: 20px;
+}
+
+.cargo-capacity-info {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-inset);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.cargo-capacity-info--error {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.extra-opcion--disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 /* ── Modal de confirmación ── */

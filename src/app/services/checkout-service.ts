@@ -1,7 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { CarritoItem, ClaseVuelo } from '../Models/Carrito';
-import { Vuelo } from '../Models/Vuelo';
+import { CapacidadCargaVuelo, Vuelo } from '../Models/Vuelo';
 import { Equipaje, TipoEquipaje } from '../Models/Equipaje';
 import { Asistencia } from '../Models/Asistencia';
 import { TipoDocumento } from '../Models/Perfil';
@@ -15,6 +15,9 @@ import { ConfigService, Tarifas } from './config';
 import { MercadoPagoService } from './mercadoPagoService';
 import { ReservaService } from './reservaService';
 import { Asiento, AsientoService as AsientoDataService } from './asiento';
+import { Auth } from './auth';
+import { DescuentoVuelo } from '../Models/DescuentoVuelo';
+import { DescuentoVueloService } from './descuento-vuelo-service';
 
 // Lo que guarda la página de asientos en sessionStorage.
 interface AsientoSeleccionado {
@@ -49,7 +52,7 @@ export interface LineaExtra {
 }
 
 // Problemas del carrito al cargar. El texto de cada caso está en reserva.html.
-export type ErrorCarrito = 'carritoVacio' | 'variosVuelos';
+export type ErrorCarrito = 'carritoVacio' | 'variosVuelos' | 'itemNoEncontrado';
 
 const CLAVE_ASIENTOS = 'asientos_seleccionados';
 
@@ -73,6 +76,8 @@ export function etiquetaEquipaje(equipaje: Equipaje): string {
 export class CheckoutService {
   readonly item = signal<CarritoItem | null>(null);
   readonly vuelo = signal<Vuelo | null>(null);
+  readonly descuentoVuelo = signal<DescuentoVuelo | null>(null);
+  readonly capacidadCarga = signal<CapacidadCargaVuelo | null>(null);
   readonly equipajes = signal<Equipaje[]>([]);
   readonly asistencias = signal<Asistencia[]>([]);
   readonly tarifas = signal<Tarifas>({ tasaImpuesto: 0, tasaServicio: 0 });
@@ -86,8 +91,12 @@ export class CheckoutService {
   // Se guardan los datos con los que se creó: si cambian, se crea una nueva con los datos correctos.
   private reservaPendiente: { id: number; datos: string } | null = null;
 
+  readonly precioUnitarioVuelo = computed(
+    () => this.descuentoVuelo()?.precioConDescuento ?? this.vuelo()?.precioVuelo ?? 0
+  );
+
   readonly tarifaBase = computed(
-    () => (this.vuelo()?.precioVuelo ?? 0) * this.pasajeros().length
+    () => Math.round(this.precioUnitarioVuelo() * this.pasajeros().length)
   );
 
   readonly lineasExtras = computed(() => {
@@ -136,8 +145,25 @@ export class CheckoutService {
     )
   );
 
-  readonly total = computed(
+  // SCRUM-114: descuento automático para personal interno (EMPLEADO / ADMIN), validado en el servidor.
+  readonly aplicaDescuentoPersonal = computed(
+    () => this.auth.esAdmin() || this.auth.esEmpleado()
+  );
+
+  readonly tasaDescuentoPersonal = computed(() =>
+    this.aplicaDescuentoPersonal() ? (this.tarifas().tasaDescuentoPersonal ?? 0.4) : 0
+  );
+
+  readonly subtotalAntesDescuento = computed(
     () => this.tarifaBase() + this.totalExtras() + this.impuestos() + this.servicio()
+  );
+
+  readonly descuentoPersonal = computed(() =>
+    Math.round(this.subtotalAntesDescuento() * this.tasaDescuentoPersonal())
+  );
+
+  readonly total = computed(() =>
+    Math.max(0, this.subtotalAntesDescuento() - this.descuentoPersonal())
   );
 
   readonly asientosTexto = computed(() => {
@@ -147,6 +173,38 @@ export class CheckoutService {
     return asientos.length ? asientos.join(', ') : '—';
   });
 
+  readonly pesoEquipajeSeleccionado = computed(() => {
+    const catalogo = this.equipajes();
+    let total = 0;
+    for (const p of this.pasajeros()) {
+      for (const eq of catalogo) {
+        if (p.equipajeIds.includes(eq.id) && eq.peso > 0) {
+          total += eq.peso;
+        }
+      }
+    }
+    return Math.round(total * 100) / 100;
+  });
+
+  readonly pesoRestanteCarga = computed(() => {
+    const cap = this.capacidadCarga();
+    if (!cap) return null;
+    return Math.max(0, Math.round((cap.pesoDisponibleKg - this.pesoEquipajeSeleccionado()) * 100) / 100);
+  });
+
+  readonly excedeCapacidadCarga = computed(() => {
+    const cap = this.capacidadCarga();
+    if (!cap) return false;
+    return this.pesoEquipajeSeleccionado() > cap.pesoDisponibleKg + 1e-6;
+  });
+
+  puedeAgregarEquipaje(equipaje: Equipaje, yaSeleccionado: boolean): boolean {
+    if (yaSeleccionado) return true;
+    const cap = this.capacidadCarga();
+    if (!cap) return true;
+    return this.pesoEquipajeSeleccionado() + equipaje.peso <= cap.pesoDisponibleKg + 1e-6;
+  }
+
   constructor(
     private carritoService: CarritoService,
     private vueloService: VueloService,
@@ -155,12 +213,15 @@ export class CheckoutService {
     private configService: ConfigService,
     private mercadoPagoService: MercadoPagoService,
     private reservaService: ReservaService,
-    private asientoDataService: AsientoDataService
+    private asientoDataService: AsientoDataService,
+    private auth: Auth,
+    private descuentoVueloService: DescuentoVueloService
   ) {}
 
   // Carga el carrito y todo lo que hace falta para la reserva.
   // Si el carrito no cambió (por ejemplo, al volver desde la página de pago), mantiene lo que ya se cargó de los pasajeros.
-  cargar(): Observable<ErrorCarrito | null> {
+  // itemId: ítem del carrito que se está reservando. Sin itemId solo se puede seguir si hay un único vuelo.
+  cargar(itemId?: number | null): Observable<ErrorCarrito | null> {
     return forkJoin({
       carrito: this.carritoService.obtenerMiCarrito(),
       equipajes: this.equipajeService.obtenerTodos(),
@@ -178,20 +239,26 @@ export class CheckoutService {
         this.tarifas.set(datos.tarifas);
         this.publicKey.set(datos.publicKey);
 
-        // El backend arma una reserva por vuelo y, al aprobarse el pago, vacía todo el carrito.
-        // Por eso solo se permite pagar cuando el carrito tiene un único vuelo.
+        // El backend arma una reserva por vuelo y, al aprobarse el pago, quita del carrito solo ese vuelo.
+        // Con varios vuelos en el carrito, cada uno se reserva por separado indicando su ítem.
         const items = datos.carrito.items ?? [];
         if (items.length === 0) {
           return of<ErrorCarrito>('carritoVacio');
         }
-        if (items.length > 1) {
-          return of<ErrorCarrito>('variosVuelos');
-        }
 
-        const item = items[0];
+        let item = itemId != null ? items.find((i) => i.id === itemId) : undefined;
+        if (!item) {
+          if (itemId != null) {
+            return of<ErrorCarrito>('itemNoEncontrado');
+          }
+          if (items.length > 1) {
+            return of<ErrorCarrito>('variosVuelos');
+          }
+          item = items[0];
+        }
         const anterior = this.item();
         const mismoCarrito =
-          anterior?.vueloId === item.vueloId &&
+          anterior?.id === item.id && anterior?.vueloId === item.vueloId &&
           anterior?.cantidad === item.cantidad &&
           anterior?.claseVuelo === item.claseVuelo;
 
@@ -200,9 +267,20 @@ export class CheckoutService {
         return this.vueloService.obtenerPorId(item.vueloId).pipe(
           switchMap((vuelo) => {
             this.vuelo.set(vuelo);
-            return this.asientoDataService.obtenerPorVuelo(item.vueloId).pipe(
-              catchError(() => of([] as Asiento[])),
-              tap((asientosVuelo) => {
+            return forkJoin({
+              asientosVuelo: this.asientoDataService.obtenerPorVuelo(item.vueloId).pipe(
+                catchError(() => of([] as Asiento[]))
+              ),
+              capacidadCarga: this.vueloService.obtenerCapacidadCarga(item.vueloId).pipe(
+                catchError(() => of(null))
+              ),
+              descuentoVuelo: this.descuentoVueloService.obtenerVigentePorVuelo(item.vueloId).pipe(
+                catchError(() => of(null))
+              ),
+            }).pipe(
+              tap(({ asientosVuelo, capacidadCarga, descuentoVuelo }) => {
+                this.capacidadCarga.set(capacidadCarga);
+                this.descuentoVuelo.set(descuentoVuelo);
                 if (!mismoCarrito) {
                   this.pasajeros.set(this.crearPasajeros(item.cantidad, item.vueloId, asientosVuelo));
                   this.reservaPendiente = null;

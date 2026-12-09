@@ -15,7 +15,7 @@ import {
   ReservaAdminRequest,
   ReservaUpdateDTO,
 } from '../../../Models/Reserva';
-import { Vuelo } from '../../../Models/Vuelo';
+import { CapacidadCargaVuelo, Vuelo } from '../../../Models/Vuelo';
 import { Equipaje } from '../../../Models/Equipaje';
 import { Asistencia } from '../../../Models/Asistencia';
 import { ClaseVuelo } from '../../../Models/Carrito';
@@ -23,6 +23,7 @@ import { TIPOS_DOCUMENTO, TipoDocumento } from '../../../Models/Perfil';
 import { TranslatePipe } from '../../../pipes/translate.pipe';
 import { I18nService } from '../../../services/i18n';
 import type { TranslationKey } from '../../../i18n/es';
+import { DatePickerDirective } from '../../../components/date-picker/date-picker';
 
 type FiltroTab = 'TODAS' | 'CONFIRMADAS' | 'PROCESANDO' | 'FINALIZADAS' | 'CANCELADAS';
 type Toast = { texto: string; tipo: 'exito' | 'info' | 'error' };
@@ -66,6 +67,8 @@ function normalizarDocumento(doc: string): string {
   return doc.replace(/[\s.\-]/g, '').toUpperCase();
 }
 
+const FECHA_MINIMA_NACIMIENTO = '1900-01-01';
+
 function hoyLocal(): string {
   const hoy = new Date();
   const mes = String(hoy.getMonth() + 1).padStart(2, '0');
@@ -73,10 +76,18 @@ function hoyLocal(): string {
   return `${hoy.getFullYear()}-${mes}-${dia}`;
 }
 
+function ayerLocal(): string {
+  const ayer = new Date();
+  ayer.setDate(ayer.getDate() - 1);
+  const mes = String(ayer.getMonth() + 1).padStart(2, '0');
+  const dia = String(ayer.getDate()).padStart(2, '0');
+  return `${ayer.getFullYear()}-${mes}-${dia}`;
+}
+
 @Component({
   selector: 'app-reservas-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, TranslatePipe, DatePickerDirective],
   templateUrl: './reservas-admin.html',
   styleUrl: './reservas-admin.css',
 })
@@ -89,6 +100,8 @@ export class ReservasAdmin implements OnInit {
   protected readonly i18n = inject(I18nService);
 
   protected readonly tiposDocumento = TIPOS_DOCUMENTO;
+  protected readonly fechaMinimaNacimiento = FECHA_MINIMA_NACIMIENTO;
+  protected readonly fechaMaximaNacimiento = ayerLocal();
   protected readonly clasesVuelo: readonly ClaseVuelo[] = ['ECONOMICA', 'TURISTA', 'BUSINESS', 'PRIMERA'];
   protected readonly estadosReserva: readonly EstadoReserva[] = ['PROCESANDO', 'CONFIRMADO', 'ACTIVO', 'CANCELADA'];
 
@@ -119,6 +132,7 @@ export class ReservasAdmin implements OnInit {
   protected readonly errorFormularioAlta = signal('');
   protected readonly altaPersonaId = signal<number | null>(null);
   protected readonly altaVueloId = signal<number | null>(null);
+  protected readonly capacidadCargaAlta = signal<CapacidadCargaVuelo | null>(null);
   protected readonly altaPasajeros = signal<PasajeroAdminForm[]>([this.crearPasajeroVacio()]);
     /** Se activa al intentar guardar: recién ahí se marcan los obligatorios vacíos (igual que vuelos-admin). */
   protected readonly intentoGuardarAlta = signal(false);
@@ -212,8 +226,9 @@ export class ReservasAdmin implements OnInit {
       if (apellido && !SOLO_LETRAS.test(apellido)) e.apellido = 'booking.lastNamePattern';
       else if (!apellido && intento) e.apellido = 'booking.lastNameRequired';
 
-      // Fecha de nacimiento: tiene que ser anterior a hoy
-      if (p.fechaNacimiento && p.fechaNacimiento >= hoy) e.fechaNacimiento = 'booking.birthDateFuture';
+      // Fecha de nacimiento: entre 1900-01-01 y anterior a hoy
+      if (p.fechaNacimiento && p.fechaNacimiento < FECHA_MINIMA_NACIMIENTO) e.fechaNacimiento = 'booking.birthDateMin';
+      else if (p.fechaNacimiento && p.fechaNacimiento >= hoy) e.fechaNacimiento = 'booking.birthDateFuture';
       else if (!p.fechaNacimiento && intento) e.fechaNacimiento = 'booking.birthDateRequired';
 
       // Documento: formato según el tipo y que no se repita entre pasajeros
@@ -253,9 +268,39 @@ export class ReservasAdmin implements OnInit {
     };
   });
 
+  protected readonly pesoEquipajeAlta = computed(() => {
+    const catalogo = this.equipajesCatalogo();
+    let total = 0;
+    for (const p of this.altaPasajeros()) {
+      for (const eq of catalogo) {
+        if (p.equipajeIds.includes(eq.id) && eq.peso > 0) {
+          total += eq.peso;
+        }
+      }
+    }
+    return Math.round(total * 100) / 100;
+  });
+
+  protected readonly pesoRestanteCargaAlta = computed(() => {
+    const cap = this.capacidadCargaAlta();
+    if (!cap) return null;
+    return Math.max(0, Math.round((cap.pesoDisponibleKg - this.pesoEquipajeAlta()) * 100) / 100);
+  });
+
+  protected readonly excedeCapacidadCargaAlta = computed(() => {
+    const cap = this.capacidadCargaAlta();
+    if (!cap) return false;
+    return this.pesoEquipajeAlta() > cap.pesoDisponibleKg + 1e-6;
+  });
+
   protected readonly hayErroresAlta = computed(() => {
     const e = this.erroresAlta();
-    return !!e.cliente || !!e.vuelo || e.pasajeros.some((p) => Object.keys(p).length > 0);
+    return (
+      !!e.cliente ||
+      !!e.vuelo ||
+      this.excedeCapacidadCargaAlta() ||
+      e.pasajeros.some((p) => Object.keys(p).length > 0)
+    );
   });
 
   /** Errores de la modificación. */
@@ -330,6 +375,7 @@ export class ReservasAdmin implements OnInit {
     this.intentoGuardarAlta.set(false);
     this.altaPersonaId.set(null);
     this.altaVueloId.set(null);
+    this.capacidadCargaAlta.set(null);
     this.asientosAvion.set([]);
     this.altaPasajeros.set([this.crearPasajeroVacio()]);
     this.modalAltaAbierto.set(true);
@@ -343,6 +389,7 @@ export class ReservasAdmin implements OnInit {
   protected alCambiarVueloAlta(vueloIdValor: string | number | null): void {
     const id = vueloIdValor ? Number(vueloIdValor) : null;
     this.altaVueloId.set(id);
+    this.capacidadCargaAlta.set(null);
     this.asientosAvion.set([]);
 
     // Limpiar asientos seleccionados al cambiar de avión/vuelo
@@ -352,6 +399,10 @@ export class ReservasAdmin implements OnInit {
     this.asientoService.obtenerPorVuelo(id).subscribe({
       next: (asientos) => this.asientosAvion.set(asientos ?? []),
       error: () => this.asientosAvion.set([]),
+    });
+    this.vueloService.obtenerCapacidadCarga(id).subscribe({
+      next: (cap) => this.capacidadCargaAlta.set(cap),
+      error: () => this.capacidadCargaAlta.set(null),
     });
   }
 
@@ -374,7 +425,21 @@ export class ReservasAdmin implements OnInit {
     );
   }
 
+  protected puedeAgregarEquipajeAlta(equipaje: Equipaje, yaSeleccionado: boolean): boolean {
+    if (yaSeleccionado) return true;
+    const cap = this.capacidadCargaAlta();
+    if (!cap) return true;
+    return this.pesoEquipajeAlta() + equipaje.peso <= cap.pesoDisponibleKg + 1e-6;
+  }
+
   protected alternarEquipajePasajero(index: number, equipajeId: number, checked: boolean): void {
+    if (checked) {
+      const eq = this.equipajesCatalogo().find((e) => e.id === equipajeId);
+      const yaMarcado = this.altaPasajeros()[index]?.equipajeIds.includes(equipajeId) ?? false;
+      if (eq && !this.puedeAgregarEquipajeAlta(eq, yaMarcado)) {
+        return;
+      }
+    }
     this.altaPasajeros.update((lista) =>
       lista.map((p, i) => {
         if (i !== index) return p;

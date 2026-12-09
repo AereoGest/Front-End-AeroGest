@@ -252,7 +252,7 @@ export class Reservas implements OnInit {
         this.cerrarDetalle();
         this.mostrarMensaje(
           this.mensajeExito,
-          `${this.i18n.t('myBookings.cancelDone')} ${this.textoReembolso(monto, reserva.valor)}`
+         `${this.i18n.t('myBookings.cancelDone')} ${this.textoReembolso(monto, this.montoPagado(reserva))}`
         );
         this.cargarReservas();
       },
@@ -338,6 +338,11 @@ export class Reservas implements OnInit {
   protected textoMotivo(motivo: string): string {
     const clave = MOTIVOS_CANCELACION[motivo];
     return clave ? this.i18n.t(clave) : motivo;
+      }
+
+  /** Lo que se pagó en dinero: el total menos lo que se cubrió con millas (1 milla = $1). */
+  protected montoPagado(reserva: Reserva): number {
+    return Math.max(reserva.valor - (reserva.millasCanjeadas ?? 0), 0);
   }
 
   /** "Reembolso del 50%: $100.000" (el porcentaje se calcula con lo que se pagó). */

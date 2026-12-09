@@ -28,6 +28,13 @@ export interface ImpactoCancelacion {
   montoReembolso: number;   // 100% de lo pagado
 }
 
+/** Respuesta de GET /api/vuelos/{id}/capacidad-carga: peso máximo, ocupado y disponible en kg. */
+export interface CapacidadCargaVuelo {
+  capacidadMaximaKg: number;
+  pesoOcupadoKg: number;
+  pesoDisponibleKg: number;
+}
+
 /** Respuesta de POST /api/vuelos/validar */
 export interface ValidacionVuelo {
   valido: boolean;

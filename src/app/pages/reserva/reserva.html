@@ -34,7 +34,8 @@
     <p class="form-error" role="alert">
       @switch (errorCarga()) {
         @case ('carritoVacio') { {{ 'booking.cartEmpty' | translate }} }
-        @case ('variosVuelos') { {{ 'booking.singleFlightOnly' | translate }} }
+        @case ('variosVuelos') { {{ 'booking.chooseFlightFromCart' | translate }} }
+        @case ('itemNoEncontrado') { {{ 'booking.itemNotFound' | translate }} }
         @case ('servidor') { {{ mensajeServidor() || ('booking.serverError' | translate) }} }
       }
     </p>
@@ -147,16 +148,33 @@
             @if (equipajes().length > 0) {
               <fieldset class="checkout-section">
                 <legend>{{ 'booking.luggage' | translate }}</legend>
+                @if (capacidadCarga(); as cap) {
+                  <p class="cargo-capacity-info" [class.cargo-capacity-info--error]="excedeCapacidadCarga()" role="status">
+                    {{ 'booking.cargoAvailable' | translate:{
+                      remaining: pesoRestanteCarga(),
+                      selected: pesoEquipajeSeleccionado(),
+                      available: cap.pesoDisponibleKg,
+                      max: cap.capacidadMaximaKg
+                    } }}
+                  </p>
+                }
                 <label class="extra-opcion">
                   <input type="checkbox" [checked]="pasajero.equipajeIds.length === 0"
                     (change)="elegirSinEquipaje(indicePasajero, $any($event.target))" />
                   <span class="extra-nombre">{{ 'booking.noLuggage' | translate }}</span>
                 </label>
                 @for (equipaje of equipajes(); track equipaje.id) {
-                  <label class="extra-opcion">
-                    <input type="checkbox" [checked]="pasajero.equipajeIds.includes(equipaje.id)"
+                  @let seleccionado = pasajero.equipajeIds.includes(equipaje.id);
+                  @let habilitado = puedeAgregarEquipaje(equipaje, seleccionado);
+                  <label class="extra-opcion" [class.extra-opcion--disabled]="!habilitado">
+                    <input type="checkbox" [checked]="seleccionado" [disabled]="!habilitado"
                       (change)="alternarEquipaje(indicePasajero, equipaje.id, $any($event.target).checked)" />
-                    <span class="extra-nombre">{{ etiquetaEquipaje(equipaje) }}</span>
+                    <span class="extra-nombre">
+                      {{ etiquetaEquipaje(equipaje) }}
+                      @if (!habilitado) {
+                        <small class="muted">· {{ 'booking.cargoLimitReached' | translate }}</small>
+                      }
+                    </span>
                     <span class="extra-precio">+{{ formatearPrecio(equipaje.precio) }}</span>
                   </label>
                 }
@@ -192,6 +210,17 @@
 
       <aside class="order-summary" aria-labelledby="titulo-resumen">
         <h2 id="titulo-resumen">{{ 'booking.summaryTitle' | translate }}</h2>
+        @if (descuentoVuelo(); as promo) {
+          <p class="staff-discount-badge" role="status">
+            {{ 'booking.promoFlightBadge' | translate:{ percent: promo.porcentaje } }}
+            @if (promo.descripcion) { · {{ promo.descripcion }} }
+          </p>
+        }
+        @if (aplicaDescuentoPersonal() && tasaDescuentoPersonal() > 0) {
+          <p class="staff-discount-badge" role="status">
+            {{ 'booking.staffDiscountBadge' | translate:{ rate: formatearPorcentaje(tasaDescuentoPersonal()) } }}
+          </p>
+        }
         <dl class="summary-line-list">
           <div class="summary-line">
             <dt class="summary-line-label">{{ 'booking.baseFare' | translate:{ count: pasajeros().length } }}</dt>
@@ -217,17 +246,29 @@
             <dt class="summary-line-label">{{ 'booking.serviceFee' | translate:{ rate: formatearPorcentaje(tarifas().tasaServicio) } }}</dt>
             <dd>{{ formatearPrecio(servicio()) }}</dd>
           </div>
+          @if (descuentoPersonal() > 0) {
+            <div class="summary-line summary-line--descuento">
+              <dt class="summary-line-label">{{ 'booking.staffDiscountLine' | translate:{ rate: formatearPorcentaje(tasaDescuentoPersonal()) } }}</dt>
+              <dd>−{{ formatearPrecio(descuentoPersonal()) }}</dd>
+            </div>
+          }
         </dl>
         <p class="summary-total">
           <span class="summary-total-label">{{ 'booking.totalToPay' | translate }}</span>
           <strong class="summary-total-amount">{{ formatearPrecio(total()) }}</strong>
         </p>
 
+        @if (excedeCapacidadCarga() && capacidadCarga(); as cap) {
+          <p class="form-error" role="alert">
+            {{ 'booking.cargoExceeded' | translate:{ selected: pesoEquipajeSeleccionado(), available: cap.pesoDisponibleKg } }}
+          </p>
+        }
+
         @if (intentoContinuar() && formulario().invalid()) {
           <p class="form-error" role="alert">{{ 'booking.checkPassengerData' | translate }}</p>
         }
 
-        <button type="button" class="btn btn-dark btn-reservar" (click)="continuarAlPago()">
+        <button type="button" class="btn btn-dark btn-reservar" [disabled]="excedeCapacidadCarga()" (click)="continuarAlPago()">
           {{ 'booking.continueToPayment' | translate }}
         </button>
       </aside>

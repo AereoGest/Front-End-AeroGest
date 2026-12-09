@@ -283,6 +283,23 @@ select.form-control {
   white-space: nowrap;
 }
 
+.staff-discount-badge {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.summary-line--descuento,
+.summary-line--descuento .summary-line-label {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
 .summary-total {
   display: flex;
   justify-content: space-between;

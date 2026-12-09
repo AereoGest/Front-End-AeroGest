@@ -28,9 +28,12 @@ import { AsignacionesAdmin } from './pages/Admin/asignaciones-admin/asignaciones
 import { UsuariosAdmin } from './pages/Admin/usuarios-admin/usuarios-admin';
 import { VentasAdmin } from './pages/Admin/ventas-admin/ventas-admin';
 import { AeropuertosAdmin } from './pages/Admin/aeropuertos-admin/aeropuertos-admin';
+import { DescuentosAdmin } from './pages/Admin/descuentos-admin/descuentos-admin';
 import { Settings } from './pages/settings/settings';
 import { MisMillas } from './pages/mis-millas/mis-millas';
 import { Reviews } from './pages/reviews/reviews';
+import { Ayuda } from './pages/ayuda/ayuda';
+import { AlertasPrecio } from './pages/alertas-precio/alertas-precio';
 
 export const routes: Routes = [
     { path: "", component: Home },
@@ -40,6 +43,7 @@ export const routes: Routes = [
     { path: "configuracion", redirectTo: "settings" },
     { path: "login", component: LoginForm },
     { path: "vuelos", component: Vuelos },
+    { path: "ayuda", component: Ayuda },
     { path: "adminPanel", component: AdminPanel, canActivate: [adminGuard] },
     { path: "vuelosAdmin", component: VuelosAdmin, canActivate: [adminGuard] },
     { path: "avionesAdmin", component: AvionesAdmin, canActivate: [adminGuard] },
@@ -49,6 +53,7 @@ export const routes: Routes = [
     {path: "listaUsuariosAdmin", component: UsuariosAdmin, canActivate: [adminGuard]},
     {path: "ventasAdmin", component: VentasAdmin, canActivate: [adminGuard]},
     {path: "aeropuertosAdmin", component: AeropuertosAdmin, canActivate: [adminGuard]},
+    {path: "descuentosAdmin", component: DescuentosAdmin, canActivate: [adminGuard]},
     { path: "verify", component: Verify },
     { path: "checkoutReserva", component: Reserva, canActivate: [authGuard] },
     {path: "checkoutReserva/pago", component: Pago, canActivate: [checkoutPagoGuard, authGuard] },
@@ -58,6 +63,8 @@ export const routes: Routes = [
     { path: "misReservas", redirectTo: "reservas" },
     { path: "carrito", component: MiCarrito, canActivate: [authGuard] },
     {path: "favoritos", component: Favoritos, canActivate: [authGuard]},
+    { path: "alertas", component: AlertasPrecio, canActivate: [authGuard] },
+    { path: "alertas-precio", redirectTo: "alertas" },
     {path: "forgot-password", component: ForgotPassword},
     {path: "reset-password", component: ResetPassword},
     {path: "asientos", component: Asientos},
