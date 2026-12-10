@@ -1,45 +1,59 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { form, FormField, max, maxLength, min, required } from '@angular/forms/signals';
 import { ReviewsService } from '../../services/reviews-service';
 import { environment } from '../../../environments/environment';
 import { Review } from '../../Models/Review';
+import {Destino} from '../../Models/Destino'
 import { DestinoViajado } from '../../Models/DestinoViajado';
 import { Orden } from '../../Models/Orden';
+import { TranslatePipe } from '../../pipes/translate.pipe';
+import { I18nService } from '../../services/i18n';
+
+type ClaveTraduccion = Parameters<I18nService['t']>[0];
+type ParamsTraduccion = Parameters<I18nService['t']>[1];
+
+interface MensajeError {
+  clave: ClaveTraduccion;
+  params?: ParamsTraduccion;
+}
 
 @Component({
-  imports: [FormField, DatePipe],
+  imports: [FormField, TranslatePipe],
   selector: 'app-reviews',
   styleUrl: './reviews.css',
   templateUrl: './reviews.html',
   host: { '(document:keydown.escape)': 'cerrarPanel()' },
 })
 export class Reviews {
-  private service = inject(ReviewsService);
-  private api = environment.apiUrl
+  private readonly service = inject(ReviewsService);
+  private readonly i18n = inject(I18nService);
+  private readonly api = environment.apiUrl;
+
   readonly maxFotos = 5;
   readonly maxBytes = 5 * 1024 * 1024;
 
+  // ===== Datos =====
   destinos = httpResource<Destino[]>(() => `${this.api}/reviews/destinos`);
   misDestinosRes = httpResource<DestinoViajado[]>(() => `${this.api}/reviews/mis-destinos-viajados`);
   reviewsRes = httpResource<Review[]>(() => `${this.api}/reviews/todas`);
-  estrellasOpciones = [1, 2, 3, 4, 5];
 
   todosDestinos = computed(() => (this.destinos.hasValue() ? this.destinos.value() : []));
   misDestinos = computed(() => (this.misDestinosRes.hasValue() ? this.misDestinosRes.value() : []));
+  // Sin sesión el endpoint da 401: el botón "Subí tu opinión" no se muestra
   puedeOpinar = computed(() => this.misDestinosRes.hasValue());
-  
-  readonly opcionesOrden: { valor: Orden; texto: string }[] = [
-    { valor: 'recientes', texto: 'Últimas opiniones' },
-    { valor: 'antiguas', texto: 'Más viejas' },
-    { valor: 'mayor', texto: 'Por estrellas (mayor)' },
-    { valor: 'menor', texto: 'Por estrellas (menor)' },
+
+  // ===== Orden =====
+  readonly opcionesOrden: { valor: Orden; clave: ClaveTraduccion }[] = [
+    { valor: 'recientes', clave: 'reviews.sortRecent' },
+    { valor: 'antiguas', clave: 'reviews.sortOldest' },
+    { valor: 'mayor', clave: 'reviews.sortHighest' },
+    { valor: 'menor', clave: 'reviews.sortLowest' },
   ];
   orden = signal<Orden>('recientes');
   menuFiltro = signal(false);
-  tituloOrden = computed(
-    () => this.opcionesOrden.find(o => o.valor === this.orden())?.texto ?? ''
+  tituloOrden = computed<ClaveTraduccion>(
+    () => this.opcionesOrden.find(o => o.valor === this.orden())?.clave ?? 'reviews.sortRecent'
   );
 
   elegirOrden(o: Orden) {
@@ -47,6 +61,7 @@ export class Reviews {
     this.menuFiltro.set(false);
   }
 
+  // ===== Buscador de destino con autocompletado =====
   busqueda = signal('');
   destinoFiltro = signal<Destino | null>(null);
   mostrarSugerencias = signal(false);
@@ -60,19 +75,19 @@ export class Reviews {
   }
 
   sugerencias = computed(() => {
-  const terminos = this.normalizar(this.busqueda().trim()).split(/\s+/).filter(Boolean);
-  if (terminos.length === 0) return [];
-  return this.todosDestinos()
-    .filter(d => {
-      const texto = this.normalizar(`${d.ciudad} ${d.pais} ${d.nombre}`);
-      return terminos.every(t => texto.includes(t));
-    })
-    .slice(0, 6);
-});
+    const terminos = this.normalizar(this.busqueda().trim()).split(/\s+/).filter(Boolean);
+    if (terminos.length === 0) return [];
+    return this.todosDestinos()
+      .filter(d => {
+        const texto = this.normalizar(`${d.ciudad} ${d.pais} ${d.nombre}`);
+        return terminos.every(t => texto.includes(t));
+      })
+      .slice(0, 6);
+  });
 
   onBusqueda(valor: string) {
     this.busqueda.set(valor);
-    this.destinoFiltro.set(null); 
+    this.destinoFiltro.set(null); // mientras escribe, vuelve a verse todo
     this.mostrarSugerencias.set(true);
   }
 
@@ -93,6 +108,7 @@ export class Reviews {
     this.mostrarSugerencias.set(false);
   }
 
+  // ===== Lista: filtrada y ordenada en memoria =====
   reviewsFiltradas = computed(() => {
     const todas = this.reviewsRes.hasValue() ? this.reviewsRes.value() : [];
     const f = this.destinoFiltro();
@@ -119,7 +135,7 @@ export class Reviews {
   panelAbierto = signal(false);
   destinoElegido = signal<DestinoViajado | null>(null);
 
-  estrellaOpciones = [1, 2, 3, 4, 5];
+  estrellasOpciones = [1, 2, 3, 4, 5];
   model = signal({ puntuacion: 0, comentario: '' });
   reviewForm = form(this.model, (p) => {
     required(p.puntuacion);
@@ -130,7 +146,7 @@ export class Reviews {
 
   fotos = signal<File[]>([]);
   previews = signal<string[]>([]);
-  error = signal('');
+  error = signal<MensajeError | null>(null);
   enviando = signal(false);
 
   abrirPanel() {
@@ -159,7 +175,7 @@ export class Reviews {
     this.model.set({ puntuacion: 0, comentario: '' });
     this.fotos.set([]);
     this.actualizarPreviews();
-    this.error.set('');
+    this.error.set(null);
     this.enviando.set(false);
   }
 
@@ -170,7 +186,8 @@ export class Reviews {
   onFotos(e: Event) {
     const input = e.target as HTMLInputElement;
     const nuevas = Array.from(input.files ?? []);
-    input.value = ''; 
+    input.value = ''; // permite volver a elegir el mismo archivo
+
     const actuales = this.fotos();
     const validas = nuevas.filter(n =>
       n.size <= this.maxBytes &&
@@ -179,8 +196,11 @@ export class Reviews {
 
     const total = [...actuales, ...validas];
     this.error.set(
-      nuevas.some(n => n.size > this.maxBytes) ? 'Cada foto puede pesar hasta 5 MB.' :
-      total.length > this.maxFotos ? `Podés subir hasta ${this.maxFotos} fotos.` : ''
+      nuevas.some(n => n.size > this.maxBytes)
+        ? { clave: 'reviews.errorPhotoSize' }
+        : total.length > this.maxFotos
+          ? { clave: 'reviews.errorMaxPhotos', params: { max: this.maxFotos } }
+          : null
     );
 
     this.fotos.set(total.slice(0, this.maxFotos));
@@ -202,7 +222,7 @@ export class Reviews {
     if (!destino || this.enviando() || this.reviewForm().invalid()) return;
 
     this.enviando.set(true);
-    this.error.set('');
+    this.error.set(null);
 
     const { puntuacion, comentario } = this.model();
     this.service.crear(destino.id, puntuacion, comentario, this.fotos()).subscribe({
@@ -216,14 +236,34 @@ export class Reviews {
         if (err.status === 409) {
           this.misDestinosRes.reload();
           this.destinoElegido.set(null);
-          this.error.set('Ya dejaste una review para este destino.');
+          this.error.set({ clave: 'reviews.errorAlready' });
         } else if (err.status === 403) {
-          this.error.set('Solo podés opinar de destinos a los que ya viajaste.');
+          this.error.set({ clave: 'reviews.errorNotTraveled' });
         } else {
-          this.error.set('No se pudo publicar la review. Probá de nuevo.');
+          this.error.set({ clave: 'reviews.errorGeneric' });
         }
       },
     });
   }
 
+
+  formatearFecha(iso: string) {
+    return new Date(iso).toLocaleDateString(this.i18n.t('common.dateLocale'));
+  }
+
+  etiquetaEstrellas(n: number) {
+    return this.i18n.t('reviews.starsOf', { n });
+  }
+
+  textoError(e: MensajeError) {
+    return this.i18n.t(e.clave, e.params);
+  }
+
+  textoAgregarFotos() {
+    return this.i18n.t('reviews.addPhotos', { count: this.fotos().length, max: this.maxFotos });
+  }
+
+  textoAyudaFotos() {
+    return this.i18n.t('reviews.photosHint', { max: this.maxFotos });
+  }
 }

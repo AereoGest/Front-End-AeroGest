@@ -1,4 +1,4 @@
-interface Destino {
+export interface Destino {
   id: number;
   nombre: string;
   ciudad: string;
