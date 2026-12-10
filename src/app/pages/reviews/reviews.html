@@ -1,7 +1,7 @@
 <section class="reviews">
   <header class="reviews__header">
-    <h1>Opiniones de destinos</h1>
-    <p class="reviews__orden-actual">{{ tituloOrden() }}</p>
+    <h1>{{ 'reviews.title' | translate }}</h1>
+    <p class="reviews__orden-actual">{{ tituloOrden() | translate }}</p>
   </header>
 
   <!-- Barra: Filtrar + Buscá tu destino -->
@@ -10,7 +10,7 @@
       <button type="button" class="btn btn-primary"
               [attr.aria-expanded]="menuFiltro()"
               (click)="menuFiltro.set(!menuFiltro())">
-        Filtrar ☰
+        {{ 'reviews.filter' | translate }} ☰
       </button>
 
       @if (menuFiltro()) {
@@ -21,7 +21,7 @@
                       [attr.aria-checked]="o.valor === orden()"
                       [class.activa]="o.valor === orden()"
                       (click)="elegirOrden(o.valor)">
-                {{ o.texto }}
+                {{ o.clave | translate }}
               </button>
             </li>
           }
@@ -39,9 +39,10 @@
                (focus)="mostrarSugerencias.set(true)"
                (blur)="mostrarSugerencias.set(false)"
                (keydown.enter)="enterBusqueda()">
-        <label class="field-label" for="buscar-destino">Buscá tu destino</label>
+        <label class="field-label" for="buscar-destino">{{ 'reviews.searchLabel' | translate }}</label>
         @if (busqueda()) {
-          <button type="button" class="reviews__limpiar" aria-label="Limpiar búsqueda"
+          <button type="button" class="reviews__limpiar"
+                  [attr.aria-label]="'reviews.clearSearch' | translate"
                   (mousedown)="$event.preventDefault()" (click)="limpiarBusqueda()">×</button>
         }
       </div>
@@ -51,14 +52,14 @@
           @for (d of sugerencias(); track d.id) {
             <li>
               <button type="button" role="option"
-                (mousedown)="$event.preventDefault()"
-                (click)="elegirDestinoFiltro(d)">
+                      (mousedown)="$event.preventDefault()"
+                      (click)="elegirDestinoFiltro(d)">
                 <span class="sugerencia__titulo"><strong>{{ d.ciudad }}</strong>, {{ d.pais }}</span>
                 <span class="sugerencia__aeropuerto">{{ d.nombre }}</span>
               </button>
             </li>
           } @empty {
-            <li class="reviews__sugerencias-vacio">No encontramos ese destino</li>
+            <li class="reviews__sugerencias-vacio">{{ 'reviews.noDestinationMatches' | translate }}</li>
           }
         </ul>
       }
@@ -67,10 +68,10 @@
 
   <!-- Lista de opiniones -->
   @if (reviewsRes.isLoading()) {
-    <p class="estado-msg">Cargando opiniones...</p>
+    <p class="estado-msg">{{ 'reviews.loading' | translate }}</p>
   }
   @if (reviewsRes.error()) {
-    <p class="estado-msg estado-msg--error">No pudimos cargar las opiniones. Probá de nuevo más tarde.</p>
+    <p class="estado-msg estado-msg--error">{{ 'reviews.loadError' | translate }}</p>
   }
 
   <ul class="reviews__lista">
@@ -80,9 +81,9 @@
           <span class="review__avatar">{{ r.autor.charAt(0) }}</span>
           <div class="review__meta">
             <strong>{{ r.autor }}</strong>
-            <small>{{ r.destino }} · {{ r.fecha | date:'dd/MM/yyyy' }}</small>
+            <small>{{ r.destino }} · {{ formatearFecha(r.fecha) }}</small>
           </div>
-          <span class="review__stars" [attr.aria-label]="r.puntuacion + ' de 5'">
+          <span class="review__stars" [attr.aria-label]="i18n.t('reviews.starsOf', { n: r.puntuacion })">
             {{ estrellas(r.puntuacion) }}
           </span>
         </div>
@@ -95,7 +96,7 @@
           <div class="review__fotos">
             @for (url of r.fotos; track url) {
               <a [href]="url" target="_blank" rel="noopener">
-                <img [src]="url" alt="Foto del viaje" loading="lazy">
+                <img [src]="url" [alt]="'reviews.photoAlt' | translate" loading="lazy">
               </a>
             }
           </div>
@@ -104,17 +105,17 @@
     } @empty {
       @if (!reviewsRes.isLoading() && !reviewsRes.error()) {
         <p class="estado-msg">
-          {{ destinoFiltro() ? 'Todavía no hay opiniones de este destino.' : 'Todavía no hay opiniones.' }}
+          {{ (destinoFiltro() ? 'reviews.emptyDestination' : 'reviews.emptyAll') | translate }}
         </p>
       }
     }
   </ul>
 
-  <!-- Botón flotante -->
+  <!-- Botón (sticky dentro de la sección) -->
   @if (puedeOpinar()) {
     <div class="reviews__fab-wrap">
       <button type="button" class="btn btn-dark reviews__fab" (click)="abrirPanel()">
-        Subí tu opinión
+        {{ 'reviews.shareBtn' | translate }}
       </button>
     </div>
   }
@@ -128,21 +129,28 @@
 
       <header class="panel__head">
         @if (destinoElegido()) {
-          <button type="button" class="panel__volver" (click)="volverALista()">← Volver</button>
+          <button type="button" class="panel__volver" (click)="volverALista()">
+            {{ 'reviews.back' | translate }}
+          </button>
         }
         <h2 id="panel-titulo">
-          {{ destinoElegido() ? destinoElegido()!.ciudad + ', ' + destinoElegido()!.pais : 'Subí tu opinión' }}
+          @if (destinoElegido(); as d) {
+            {{ d.ciudad }}, {{ d.pais }}
+          } @else {
+            {{ 'reviews.shareBtn' | translate }}
+          }
         </h2>
-        <button type="button" class="panel__cerrar" aria-label="Cerrar" (click)="cerrarPanel()">×</button>
+        <button type="button" class="panel__cerrar"
+                [attr.aria-label]="'common.close' | translate" (click)="cerrarPanel()">×</button>
       </header>
 
       @if (!destinoElegido()) {
-        <p class="panel__sub">Elegí el viaje del que querés opinar.</p>
+        <p class="panel__sub">{{ 'reviews.pickTrip' | translate }}</p>
 
-        @if (error()) { <p class="mensaje-error">{{ error() }}</p> }
+        @if (error(); as e) { <p class="mensaje-error">{{ textoError(e) }}</p> }
 
         @if (misDestinosRes.isLoading()) {
-          <p class="estado-msg">Cargando tus viajes...</p>
+          <p class="estado-msg">{{ 'reviews.loadingTrips' | translate }}</p>
         }
 
         <ul class="viajes">
@@ -157,7 +165,7 @@
                   <span class="viaje__aero">{{ d.nombre }}</span>
                 </span>
                 @if (d.yaOpino) {
-                  <span class="viaje__tag">Ya opinaste</span>
+                  <span class="viaje__tag">{{ 'reviews.alreadyReviewed' | translate }}</span>
                 } @else {
                   <span class="viaje__flecha">→</span>
                 }
@@ -165,61 +173,63 @@
             </li>
           } @empty {
             @if (!misDestinosRes.isLoading()) {
-              <p class="estado-msg">Cuando completes un viaje vas a poder opinar acá.</p>
+              <p class="estado-msg">{{ 'reviews.noTrips' | translate }}</p>
             }
           }
         </ul>
       } @else {
         <form class="panel__form" (submit)="$event.preventDefault(); enviar()">
 
-          <div class="reviews__rating" role="radiogroup" aria-label="Puntuación">
-            <span class="reviews__rating-label">Puntuación</span>
+          <div class="reviews__rating" role="radiogroup" [attr.aria-label]="'reviews.rating' | translate">
+            <span class="reviews__rating-label">{{ 'reviews.rating' | translate }}</span>
             <div class="reviews__stars-input">
               @for (n of estrellasOpciones; track n) {
                 <button type="button" class="reviews__star"
                         [class.reviews__star--on]="n <= model().puntuacion"
                         role="radio"
                         [attr.aria-checked]="n === model().puntuacion"
-                        [attr.aria-label]="n + ' de 5'"
+                        [attr.aria-label]="i18n.t('reviews.starsOf', { n })"
                         (click)="elegirPuntuacion(n)">★</button>
               }
             </div>
           </div>
 
           <div class="reviews__textarea">
-            <label for="comentario">Comentario</label>
-            <textarea id="comentario" rows="4" placeholder="Qué te gustó, qué recomendarías..."
+            <label for="comentario">{{ 'reviews.comment' | translate }}</label>
+            <textarea id="comentario" rows="4"
+                      [placeholder]="'reviews.commentPlaceholder' | translate"
                       [formField]="reviewForm.comentario"></textarea>
           </div>
 
           <div class="reviews__upload">
             <label class="btn btn-primary reviews__upload-btn"
                    [class.reviews__upload-btn--disabled]="fotos().length >= maxFotos">
-              Agregar fotos ({{ fotos().length }}/{{ maxFotos }})
+              {{ i18n.t('reviews.addPhotos', { count: fotos().length, max: maxFotos }) }}
               <input type="file" class="sr-only" accept="image/*" multiple
                      [disabled]="fotos().length >= maxFotos"
                      (change)="onFotos($event)">
             </label>
-            <span class="reviews__hint">Hasta {{ maxFotos }} fotos, 5 MB cada una</span>
+            <span class="reviews__hint">{{ i18n.t('reviews.photosHint', { max: maxFotos }) }}</span>
           </div>
 
           @if (previews().length > 0) {
             <div class="reviews__previews">
               @for (p of previews(); track p; let i = $index) {
                 <div class="reviews__preview">
-                  <img [src]="p" alt="Vista previa">
+                  <img [src]="p" [alt]="'reviews.previewAlt' | translate">
                   <button type="button" class="reviews__preview-remove"
-                          aria-label="Quitar foto" (click)="quitarFoto(i)">×</button>
+                          [attr.aria-label]="'reviews.removePhoto' | translate"
+                          (click)="quitarFoto(i)">×</button>
                 </div>
               }
             </div>
           }
 
-          @if (error()) { <p class="mensaje-error">{{ error() }}</p> }
+          @if (error(); as e) { <p class="mensaje-error">{{ textoError(e) }}</p> }
 
           <button type="submit" class="btn btn-dark reviews__submit"
                   [disabled]="enviando() || reviewForm().invalid()">
-            {{ enviando() ? 'Publicando...' : 'Publicar opinión' }}
+            {{ (enviando() ? 'reviews.publishing' : 'reviews.publish') | translate }}
           </button>
         </form>
       }
