@@ -22,7 +22,9 @@
             </li>
 
             <li>
-                <a routerLink="/reviews"> Opiniones</a>
+                <a routerLink="/reviews" routerLinkActive="active"> 
+                    {{ 'nav.reviews' | translate }}
+                </a>
             </li>
 
             @if (auth.usuarioAutenticado()) {
