@@ -17,4 +17,12 @@ export class ReviewsService {
         return this.http.post<Review>(`${this.api}/reviews/destinos/${destinoId}/realizar-review`, fd);
     }
 
+    moderar(id: number, eliminarComentario: boolean, fotosAEliminar: string[]) {
+        return this.http.put<Review>(`${this.api}/reviews/${id}/moderar`, { eliminarComentario, fotosAEliminar });
+    }
+
+    eliminar(id: number) {
+        return this.http.delete<void>(`${this.api}/reviews/${id}`);
+    }
+
 }
