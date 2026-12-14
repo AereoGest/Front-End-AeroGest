@@ -1,0 +1,55 @@
+<section class="help-page">
+  <div class="help-container">
+    <header class="help-header">
+      <span class="help-eyebrow">{{ 'footer.helpCenter' | translate }}</span>
+      <h1 class="help-title">{{ 'help.title' | translate }}</h1>
+      <p class="help-subtitle">{{ 'help.subtitle' | translate }}</p>
+    </header>
+
+    <div class="help-shortcuts" aria-label="Accesos rápidos">
+      <a routerLink="/vuelos" class="help-shortcut-card">
+        <strong>{{ 'footer.searchFlights' | translate }}</strong>
+        <span>{{ 'help.shortcutFlights' | translate }}</span>
+      </a>
+      <a [routerLink]="auth.usuarioAutenticado() ? '/reservas' : '/login'" class="help-shortcut-card">
+        <strong>{{ 'footer.myBookings' | translate }}</strong>
+        <span>{{ 'help.shortcutBookings' | translate }}</span>
+      </a>
+      <a [routerLink]="auth.usuarioAutenticado() ? '/millas' : '/login'" class="help-shortcut-card">
+        <strong>{{ 'miles.title' | translate }}</strong>
+        <span>{{ 'help.shortcutMiles' | translate }}</span>
+      </a>
+    </div>
+
+    <section id="politicas" class="help-section" aria-labelledby="titulo-faq">
+      <h2 id="titulo-faq" class="help-section-title">{{ 'help.faqTitle' | translate }}</h2>
+      <div class="help-faq-list">
+        @for (item of preguntas; track item.preguntaKey) {
+          <details class="help-faq-item">
+            <summary>{{ item.preguntaKey | translate }}</summary>
+            <p>{{ item.respuestaKey | translate }}</p>
+          </details>
+        }
+      </div>
+    </section>
+
+    <section id="contacto" class="help-section help-contact-card" aria-labelledby="titulo-contacto">
+      <h2 id="titulo-contacto" class="help-section-title">{{ 'help.contactTitle' | translate }}</h2>
+      <p class="help-contact-desc">{{ 'help.contactDesc' | translate }}</p>
+      <div class="help-contact-grid">
+        <div class="help-contact-box">
+          <span class="help-contact-label">{{ 'help.emailLabel' | translate }}</span>
+          <strong>soporte&#64;aerogest.com</strong>
+        </div>
+        <div class="help-contact-box">
+          <span class="help-contact-label">{{ 'help.hoursLabel' | translate }}</span>
+          <strong>{{ 'help.hoursValue' | translate }}</strong>
+        </div>
+        <div class="help-contact-box">
+          <span class="help-contact-label">{{ 'help.phoneLabel' | translate }}</span>
+          <strong>0800-555-AERO (2376)</strong>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>

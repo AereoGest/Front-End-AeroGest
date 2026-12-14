@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { Auth } from '../../services/auth';
 
 @Component({
   imports: [RouterLink, TranslatePipe],
@@ -9,4 +10,6 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
   styleUrl: './footer.css',
   templateUrl: './footer.html',
 })
-export class Footer {}
+export class Footer {
+  protected readonly auth = inject(Auth);
+}

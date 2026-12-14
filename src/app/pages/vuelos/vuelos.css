@@ -182,13 +182,37 @@
   white-space: nowrap;
 }
 
+.promo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 1px solid var(--accent);
+}
+
+.dest-price-original {
+  color: var(--text-muted);
+  font-size: 14px;
+  text-decoration: line-through;
+  white-space: nowrap;
+}
+
+.dest-price-promo {
+  color: var(--accent-text);
+}
+
 /* ── Botones debajo de la información ── */
 .resultados .carrito-acciones {
   grid-column: 1 / -1;
   display: grid;
-  /* Las dos primeras columnas vacías espejan a favorito + carrito,
+  /* Las tres primeras columnas vacías espejan a alerta + favorito + carrito,
      así "Elegir" queda centrado de verdad. */
-  grid-template-columns: 42px 46px 1fr minmax(180px, 2fr) 1fr 42px 46px;
+  grid-template-columns: 42px 42px 46px 1fr minmax(180px, 2fr) 1fr 42px 42px 46px;
   align-items: center;
   gap: 12px;
   margin-top: 12px;
@@ -197,7 +221,7 @@
 }
 
 .resultados .carrito-acciones .btn-primary {
-  grid-column: 7;
+  grid-column: 9;
   align-items: center;
   justify-content: center;
   background-color: var(--accent-soft);
@@ -214,7 +238,7 @@
 }
 
 .resultados .carrito-acciones .btn-dark {
-  grid-column: 4;
+  grid-column: 5;
   align-items: center;
   justify-content: center;
   min-width: 120px;
@@ -282,10 +306,10 @@
     font-size: 25px;
   }
 
-  /* En celular: Elegir ocupa el ancho y los dos íconos quedan a la derecha */
+  /* En celular: Elegir ocupa el ancho y los tres íconos quedan a la derecha */
   .resultados .carrito-acciones {
     grid-column: 1;
-    grid-template-columns: 1fr 42px 46px;
+    grid-template-columns: 1fr 42px 42px 46px;
   }
 
   .resultados .carrito-acciones .btn-dark {
@@ -294,7 +318,7 @@
   }
 
   .resultados .carrito-acciones .btn-primary {
-    grid-column: 3;
+    grid-column: 4;
   }
 }
 
@@ -433,12 +457,27 @@
 
 .modal-acciones {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
   margin-top: 20px;
 }
 
 .modal-acciones .btn-dark {
   grid-column: 1;
+}
+
+.modal-acciones .btn-alerta-modal {
+  grid-column: 2;
+  justify-content: center;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text);
+}
+
+.modal-acciones .btn-alerta-modal:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 
 .modal-acciones .btn-primary {
@@ -451,13 +490,53 @@
   color: var(--accent-contrast);
 }
 
+/* ── Botón de alerta de precio (SCRUM-72) ── */
+.resultados .carrito-acciones > .btn-alerta {
+  grid-column: 7;
+  justify-self: end;
+}
+
+.btn-alerta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xlg);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    transform var(--transition),
+    background-color var(--transition),
+    border-color var(--transition),
+    color var(--transition),
+    box-shadow var(--transition);
+}
+
+.btn-alerta:hover,
+.btn-alerta.activo {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.btn-alerta:hover {
+  transform: translateY(-1px);
+}
+
+.btn-alerta:active {
+  transform: scale(0.92);
+}
 
 /* ── Botón de favoritos ──
    Mismo tamaño y forma que el botón del carrito, a su izquierda.
    Usa los tokens del tema, así se ve bien en claro y oscuro. */
 .resultados .carrito-acciones > .btn-favorito,
 .resultados .carrito-acciones > app-boton-favorito {
-  grid-column: 6;
+  grid-column: 8;
   justify-self: end;
 }
 
@@ -513,10 +592,96 @@
 
 /* Va después de la regla de arriba para poder pisarla en celular */
 @media (max-width: 768px) {
-  .resultados .carrito-acciones > .btn-favorito,
-  .resultados .carrito-acciones > app-boton-favorito {
+  .resultados .carrito-acciones > .btn-alerta {
     grid-column: 2;
   }
+
+  .resultados .carrito-acciones > .btn-favorito,
+  .resultados .carrito-acciones > app-boton-favorito {
+    grid-column: 3;
+  }
+}
+
+/* ── Modal de gestión de alerta de precio (SCRUM-72) ── */
+.alerta-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  margin: 0 0 18px;
+  border-radius: var(--radius);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--text);
+}
+
+.alerta-resumen span {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.alerta-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.alerta-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.alerta-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  font-family: var(--font-body);
+}
+
+.alerta-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.alerta-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.alerta-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.alerta-modal-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.btn-alerta-eliminar {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
+}
+
+.btn-alerta-eliminar:hover {
+  background: var(--danger);
+  color: var(--danger-contrast);
+  border-color: var(--danger);
 }
 
 

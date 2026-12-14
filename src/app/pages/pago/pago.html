@@ -40,7 +40,7 @@
 
     <!-- El submit lo maneja el SDK de Mercado Pago (callbacks.onSubmit en pago.ts) -->
     <form #formularioPago id="mp-card-form" class="checkout-form" novalidate>
-      <a routerLink="/checkoutReserva" class="volver">{{ 'payment.backToPassengers' | translate }}</a>
+      <a routerLink="/checkoutReserva" [queryParams]="{ item: itemId() }" class="volver">{{ 'payment.backToPassengers' | translate }}</a>
 
       <!-- Facturación: formulario de signals -->
       <section class="checkout-section" aria-labelledby="titulo-facturacion">
@@ -295,6 +295,17 @@
 
     <aside class="order-summary" aria-labelledby="titulo-resumen">
       <h2 id="titulo-resumen">{{ 'booking.summaryTitle' | translate }}</h2>
+      @if (descuentoVuelo(); as promo) {
+        <p class="staff-discount-badge" role="status">
+          {{ 'booking.promoFlightBadge' | translate:{ percent: promo.porcentaje } }}
+          @if (promo.descripcion) { · {{ promo.descripcion }} }
+        </p>
+      }
+      @if (aplicaDescuentoPersonal() && tasaDescuentoPersonal() > 0) {
+        <p class="staff-discount-badge" role="status">
+          {{ 'booking.staffDiscountBadge' | translate:{ rate: formatearPorcentaje(tasaDescuentoPersonal()) } }}
+        </p>
+      }
       <dl class="summary-line-list">
         <div class="summary-line">
           <dt class="summary-line-label">{{ 'booking.baseFare' | translate:{ count: pasajeros().length } }}</dt>
@@ -320,6 +331,12 @@
           <dt class="summary-line-label">{{ 'booking.serviceFee' | translate:{ rate: formatearPorcentaje(tarifas().tasaServicio) } }}</dt>
           <dd>{{ formatearPrecio(servicio()) }}</dd>
         </div>
+        @if (descuentoPersonal() > 0) {
+          <div class="summary-line summary-line--descuento">
+            <dt class="summary-line-label">{{ 'booking.staffDiscountLine' | translate:{ rate: formatearPorcentaje(tasaDescuentoPersonal()) } }}</dt>
+            <dd>−{{ formatearPrecio(descuentoPersonal()) }}</dd>
+          </div>
+        }
                 @if (millasAUsar() > 0) {
           <div class="summary-line summary-line--millas">
             <dt class="summary-line-label">{{ 'payment.milesSummaryLine' | translate: { n: formatearNumero(millasAUsar()) } }}</dt>

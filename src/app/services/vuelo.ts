@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { ImpactoCancelacion, ValidacionVuelo, Vuelo, VueloRequest } from '../Models/Vuelo';
+import { CapacidadCargaVuelo, ImpactoCancelacion, ValidacionVuelo, Vuelo, VueloRequest } from '../Models/Vuelo';
 import { Aeropuerto } from '../Models/Aeropuerto';
 import { Avion } from '../Models/Avion';
 import { FiltroVuelos } from '../Models/FiltroVuelos';
@@ -54,6 +54,11 @@ export class VueloService {
   /** Cuántas reservas activas se cancelarían (y cuánto se reembolsaría) si se cancela el vuelo. */
   obtenerImpactoCancelacion(id: number): Observable<ImpactoCancelacion> {
     return this.http.get<ImpactoCancelacion>(`${this.baseUrl}/${id}/impacto-cancelacion`);
+  }
+
+  /** Capacidad máxima de carga del avión, peso reservado y kg disponibles en el vuelo. */
+  obtenerCapacidadCarga(id: number): Observable<CapacidadCargaVuelo> {
+    return this.http.get<CapacidadCargaVuelo>(`${this.baseUrl}/${id}/capacidad-carga`);
   }
 
   /** Aeropuertos para armar el formulario de alta/modificación. */

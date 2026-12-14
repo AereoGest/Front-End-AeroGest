@@ -150,6 +150,16 @@
         </a>
       </div>
       <app-aeropuertos-admin></app-aeropuertos-admin>
+    } @else if (seccionActiva() === 'DESCUENTOS') {
+      <div class="admin-embedded-header">
+        <button type="button" class="btn-back-overview" (click)="seleccionarSeccion('RESUMEN')">
+          {{ 'adminPanel.backToOverview' | translate }}
+        </button>
+        <a routerLink="/descuentosAdmin" class="admin-module-link">
+          {{ 'adminPanel.openSection' | translate }}
+        </a>
+      </div>
+      <app-descuentos-admin></app-descuentos-admin>
     }
   </div>
 </section>

@@ -514,6 +514,27 @@
   cursor: pointer;
 }
 
+.check-pill--disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cargo-capacity-note {
+  margin: 6px 0 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.cargo-capacity-note--error {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
 /* ── Detalle de reserva ── */
 .detalle-resumen {
   display: grid;

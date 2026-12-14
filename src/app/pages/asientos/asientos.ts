@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, OnInit, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import AsientoModel from '../../Models/AsientoModel';
 import AsientoVista from '../../Models/AsientoVista';
@@ -11,7 +11,7 @@ import { CarritoService } from '../../services/carritoService';
 import { I18nService } from '../../services/i18n';
 import { VueloService } from '../../services/vuelo';
 
-export type ErrorAsientos = 'carritoVacio' | 'variosVuelos' | 'servidor' | 'sinAsientos';
+export type ErrorAsientos = 'carritoVacio' | 'variosVuelos' | 'itemNoEncontrado' | 'servidor' | 'sinAsientos';
 
 export interface SeccionCabina {
   categoria: ClaseVuelo;
@@ -49,6 +49,7 @@ export class Asientos implements OnInit {
   private readonly vueloService = inject(VueloService);
   private readonly asientoService = inject(AsientoService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly cdr = inject(ChangeDetectorRef);
   protected readonly i18n = inject(I18nService);
 
@@ -57,6 +58,7 @@ export class Asientos implements OnInit {
 
   vueloIdActual: number | null = null;
   basePrice = 0;
+  itemIdActual: number | null = null;
   seatsNeeded = 1;
   selectedSeats: AsientoModel[] = [];
 
@@ -87,15 +89,17 @@ export class Asientos implements OnInit {
           return;
         }
 
-        if (items.length > 1) {
+        // Con varios vuelos en el carrito, el botón "Reservar" de cada uno manda su ítem (?item=ID).
+        const itemId = this.itemIdDeLaRuta();
+        const item = itemId != null ? items.find((i) => i.id === itemId) : items.length === 1 ? items[0] : undefined;
+
+        if (!item) {
           this.cargando.set(false);
-          this.errorCarga.set('variosVuelos');
+          this.errorCarga.set(itemId != null ? 'itemNoEncontrado' : 'variosVuelos');
           this.cdr.detectChanges();
           return;
         }
-
-        const item = items[0];
-        this.vueloIdActual = item.vueloId;
+        this.itemIdActual = item.id;
         this.seatsNeeded = Math.max(1, item.cantidad || 1);
 
         forkJoin({
@@ -139,7 +143,10 @@ export class Asientos implements OnInit {
       },
     });
   }
-
+ private itemIdDeLaRuta(): number | null {
+  const valor = Number(this.route.snapshot.queryParamMap.get('item'));
+  return Number.isInteger(valor) && valor > 0 ? valor : null;
+}
   private construirSecciones(asientos: Asiento[]): SeccionCabina[] {
     const porCategoria = new Map<ClaseVuelo, Asiento[]>();
 
@@ -391,6 +398,8 @@ export class Asientos implements OnInit {
       return;
     }
     this.guardarSeleccion();
-    this.router.navigate(['/checkoutReserva']);
+    this.router.navigate(['/checkoutReserva'], {
+    queryParams: this.itemIdActual != null ? { item: this.itemIdActual } : undefined,
+});
   }
 }

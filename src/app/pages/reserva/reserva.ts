@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   FormField,
@@ -55,6 +55,7 @@ function hoyLocal(): string {
 export class Reserva implements OnInit {
   private readonly checkout = inject(CheckoutService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   protected readonly i18n = inject(I18nService);
 
   protected readonly tiposDocumento = TIPOS_DOCUMENTO;
@@ -63,6 +64,11 @@ export class Reserva implements OnInit {
   protected readonly fechaMaximaNacimiento = hoyLocal();
 
   protected readonly vuelo = this.checkout.vuelo;
+  protected readonly descuentoVuelo = this.checkout.descuentoVuelo;
+  protected readonly capacidadCarga = this.checkout.capacidadCarga;
+  protected readonly pesoEquipajeSeleccionado = this.checkout.pesoEquipajeSeleccionado;
+  protected readonly pesoRestanteCarga = this.checkout.pesoRestanteCarga;
+  protected readonly excedeCapacidadCarga = this.checkout.excedeCapacidadCarga;
   protected readonly equipajes = this.checkout.equipajes;
   protected readonly asistencias = this.checkout.asistencias;
 
@@ -76,6 +82,9 @@ export class Reserva implements OnInit {
   protected readonly totalAsientos = this.checkout.totalAsientos;
   protected readonly impuestos = this.checkout.impuestos;
   protected readonly servicio = this.checkout.servicio;
+  protected readonly aplicaDescuentoPersonal = this.checkout.aplicaDescuentoPersonal;
+  protected readonly tasaDescuentoPersonal = this.checkout.tasaDescuentoPersonal;
+  protected readonly descuentoPersonal = this.checkout.descuentoPersonal;
   protected readonly total = this.checkout.total;
   protected readonly asientosTexto = this.checkout.asientosTexto;
 
@@ -134,7 +143,7 @@ export class Reserva implements OnInit {
     this.errorCarga.set(null);
     this.mensajeServidor.set('');
 
-    this.checkout.cargar().subscribe({
+    this.checkout.cargar(this.itemIdDeLaRuta()).subscribe({
       next: (errorCarrito) => this.errorCarga.set(errorCarrito),
       error: (error: HttpErrorResponse) => {
         this.mensajeServidor.set(error.error?.message ?? '');
@@ -142,17 +151,40 @@ export class Reserva implements OnInit {
       }
     }).add(() => this.cargando.set(false));
   }
+// Ítem del carrito que se está reservando (viene del botón "Reservar" de cada vuelo).
+private itemIdDeLaRuta(): number | null {
+  const valor = Number(this.route.snapshot.queryParamMap.get('item'));
+  return Number.isInteger(valor) && valor > 0 ? valor : null;
+}
 
+private queryItem(): { item: number } | undefined {
+  const id = this.itemIdDeLaRuta();
+  return id != null ? { item: id } : undefined;
+}
   protected continuarAlPago(): void {
     this.intentoContinuar.set(true);
+    if (this.excedeCapacidadCarga()) {
+      return;
+    }
     submit(this.formulario, async () => {
       this.checkout.pasajerosListos.set(true);
-      await this.router.navigate(['/checkoutReserva/pago']);
+      await this.router.navigate(['/checkoutReserva/pago'], { queryParams: this.queryItem() });
       return undefined;
     });
   }
 
+  protected puedeAgregarEquipaje(equipaje: { id: number; peso: number; tipo: any; precio: number }, yaSeleccionado: boolean): boolean {
+    return this.checkout.puedeAgregarEquipaje(equipaje, yaSeleccionado);
+  }
+
   protected alternarEquipaje(indice: number, equipajeId: number, marcado: boolean): void {
+    if (marcado) {
+      const equipaje = this.equipajes().find((e) => e.id === equipajeId);
+      const yaMarcado = this.pasajeros()[indice]?.equipajeIds.includes(equipajeId) ?? false;
+      if (equipaje && !this.checkout.puedeAgregarEquipaje(equipaje, yaMarcado)) {
+        return;
+      }
+    }
     this.actualizarPasajero(indice, (pasajero) => {
       const sinEste = pasajero.equipajeIds.filter((id) => id !== equipajeId);
       return { ...pasajero, equipajeIds: marcado ? [...sinEste, equipajeId] : sinEste };

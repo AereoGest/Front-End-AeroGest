@@ -6,6 +6,7 @@ import { environment } from '../../environments/environment';
 export interface Tarifas {
   tasaImpuesto: number;
   tasaServicio: number;
+  tasaDescuentoPersonal?: number;
 }
 
 @Injectable({

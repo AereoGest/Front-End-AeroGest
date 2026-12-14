@@ -63,7 +63,8 @@
                   type="button"
                   class="btn btn-dark btn-reservar"
                   [disabled]="cargando() || excedeAsientos(item) || item.asientosDisponibles === 0"
-                  [routerLink]="['/asientos']">
+                  [routerLink]="['/asientos']"
+                  [queryParams]="{ item: item.id }">
                   {{ 'cart.checkout' | translate }}
                 </button>
               </li>

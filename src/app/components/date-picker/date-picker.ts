@@ -242,6 +242,13 @@ export class DatePickerDirective implements OnDestroy {
     this.cerrarPopover();
   };
 
+  private readonly onDocKeyDown = (event: KeyboardEvent) => {
+    if (!this.popoverRef || event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.cerrarPopover();
+  };
+
   private readonly onWindowScrollOrResize = () => {
     if (this.popoverRef) {
       this.actualizarPosicion();
@@ -319,6 +326,7 @@ export class DatePickerDirective implements OnDestroy {
     ref.changeDetectorRef.detectChanges();
 
     document.addEventListener('mousedown', this.onDocMouseDown, true);
+    document.addEventListener('keydown', this.onDocKeyDown, true);
     window.addEventListener('scroll', this.onWindowScrollOrResize, true);
     window.addEventListener('resize', this.onWindowScrollOrResize, true);
   }
@@ -326,6 +334,7 @@ export class DatePickerDirective implements OnDestroy {
   cerrarPopover(): void {
     if (!this.popoverRef) return;
     document.removeEventListener('mousedown', this.onDocMouseDown, true);
+    document.removeEventListener('keydown', this.onDocKeyDown, true);
     window.removeEventListener('scroll', this.onWindowScrollOrResize, true);
     window.removeEventListener('resize', this.onWindowScrollOrResize, true);
 
@@ -351,6 +360,8 @@ export class DatePickerDirective implements OnDestroy {
     let top = rect.bottom + 6;
     if (top + altoEstimado > window.innerHeight - margen && rect.top - altoEstimado - 6 >= margen) {
       top = rect.top - altoEstimado - 6;
+    } else if (top + altoEstimado > window.innerHeight - margen) {
+      top = Math.max(margen, window.innerHeight - altoEstimado - margen);
     }
 
     let left = rect.left;

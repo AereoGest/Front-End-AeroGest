@@ -27,9 +27,19 @@
 
 /* ── Logo ── */
 .footer .nav-logo {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.625rem;
+}
+
+.footer .nav-logo-link {
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+
+.footer .nav-logo-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 
 .footer .nav-logo-icon {
