@@ -100,6 +100,21 @@
             }
           </div>
         }
+
+         @if (r.moderada) {
+          <p class="review__moderada">{{ 'reviews.moderated' | translate }}</p>
+        }
+
+        @if (esAdmin()) {
+          <div class="review__acciones">
+            <button type="button" class="review__btn" (click)="abrirEdicion(r)">
+              {{ 'reviews.edit' | translate }}
+            </button>
+            <button type="button" class="review__btn review__btn--peligro" (click)="pedirEliminar(r)">
+              {{ 'reviews.delete' | translate }}
+            </button>
+          </div>
+        }
       </li>
     } @empty {
       @if (!reviewsRes.isLoading() && !reviewsRes.error()) {
@@ -225,4 +240,111 @@
       }
     </div>
   </div>
+
+}
+
+<!-- Modal: editar (admin) -->
+@if (reviewEditando(); as r) {
+  <div class="panel-overlay" (click)="cerrarEdicion()">
+    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="edicion-titulo"
+         (click)="$event.stopPropagation()">
+
+      <header class="panel__head">
+        <h2 id="edicion-titulo">{{ 'reviews.editTitle' | translate }}</h2>
+        <button type="button" class="panel__cerrar"
+                [attr.aria-label]="'common.close' | translate" (click)="cerrarEdicion()">×</button>
+      </header>
+      <p class="panel__sub">{{ r.autor }} · {{ r.destino }}</p>
+
+      <div class="edicion__bloque">
+        <span class="reviews__rating-label">{{ 'reviews.rating' | translate }}</span>
+        <span class="review__stars">{{ estrellas(r.puntuacion) }}</span>
+        <small class="reviews__hint">{{ 'reviews.editRatingLocked' | translate }}</small>
+      </div>
+
+      <div class="edicion__bloque">
+        <span class="reviews__rating-label">{{ 'reviews.comment' | translate }}</span>
+        @if (r.comentario) {
+          <p class="review__texto" [class.edicion__tachado]="quitarComentario()">{{ r.comentario }}</p>
+          <label class="edicion__check">
+            <input type="checkbox" [checked]="quitarComentario()"
+                   (change)="quitarComentario.set(!quitarComentario())">
+            {{ 'reviews.removeComment' | translate }}
+          </label>
+        } @else {
+          <p class="reviews__hint">{{ 'reviews.noComment' | translate }}</p>
+        }
+      </div>
+
+      <div class="edicion__bloque">
+        <span class="reviews__rating-label">{{ 'reviews.editPhotos' | translate }}</span>
+        @if (r.fotos.length > 0) {
+          <div class="edicion__fotos">
+            @for (url of r.fotos; track url) {
+              <button type="button" class="edicion__foto"
+                      [class.edicion__foto--marcada]="fotoMarcada(url)"
+                      [attr.aria-pressed]="fotoMarcada(url)"
+                      (click)="alternarFoto(url)">
+                <img [src]="url" [alt]="'reviews.photoAlt' | translate">
+                @if (fotoMarcada(url)) {
+                  <span class="edicion__foto-tag">{{ 'reviews.photoWillBeRemoved' | translate }}</span>
+                }
+              </button>
+            }
+          </div>
+          <div class="edicion__fotos-acciones">
+            <button type="button" class="panel__volver" (click)="marcarTodasFotos()">
+              {{ 'reviews.selectAllPhotos' | translate }}
+            </button>
+            <button type="button" class="panel__volver" (click)="desmarcarFotos()">
+              {{ 'reviews.clearPhotoSelection' | translate }}
+            </button>
+          </div>
+        } @else {
+          <p class="reviews__hint">{{ 'reviews.noPhotos' | translate }}</p>
+        }
+      </div>
+
+      @if (errorAdmin(); as e) { <p class="mensaje-error">{{ textoError(e) }}</p> }
+      <p class="reviews__hint">{{ 'reviews.notifyUserHint' | translate }}</p>
+
+      <div class="edicion__botones">
+        <button type="button" class="btn btn-primary" [disabled]="procesando()" (click)="cerrarEdicion()">
+          {{ 'common.cancel' | translate }}
+        </button>
+        <button type="button" class="btn btn-dark"
+                [disabled]="!hayCambios() || procesando()" (click)="guardarEdicion()">
+          {{ (procesando() ? 'reviews.saving' : 'reviews.saveChanges') | translate }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal: confirmar eliminación (admin) -->
+@if (reviewAEliminar()) {
+  <div class="panel-overlay" (click)="cancelarEliminar()">
+    <div class="panel panel--chico" role="alertdialog" aria-modal="true"
+         aria-labelledby="eliminar-titulo" (click)="$event.stopPropagation()">
+      <h2 id="eliminar-titulo">{{ 'reviews.deleteTitle' | translate }}</h2>
+      <p class="panel__sub">{{ textoEliminar() }}</p>
+      <p class="reviews__hint">{{ 'reviews.deleteWarning' | translate }}</p>
+
+      @if (errorAdmin(); as e) { <p class="mensaje-error">{{ textoError(e) }}</p> }
+
+      <div class="edicion__botones">
+        <button type="button" class="btn btn-primary" [disabled]="procesando()" (click)="cancelarEliminar()">
+          {{ 'common.cancel' | translate }}
+        </button>
+        <button type="button" class="btn btn-dark" [disabled]="procesando()" (click)="confirmarEliminar()">
+          {{ (procesando() ? 'reviews.deleting' : 'reviews.confirmDelete') | translate }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Aviso de resultado -->
+@if (toast(); as t) {
+  <div class="toast" [class.toast--error]="t.tipo === 'error'" role="status">{{ t.texto }}</div>
 }

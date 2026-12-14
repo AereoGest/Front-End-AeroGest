@@ -7,17 +7,32 @@ import { environment } from '../../../environments/environment';
 import { Review } from '../../Models/Review';
 import { DestinoViajado } from '../../Models/DestinoViajado';
 import { Orden } from '../../Models/Orden';
+import { TranslatePipe } from '../../pipes/translate.pipe';
+import { I18nService } from '../../services/i18n';
+import { Auth } from '../../services/auth'; 
+import { Destino } from '../../Models/Destino';
+
+type ClaveTraduccion = Parameters<I18nService['t']>[0];
+type ParamsTraduccion = Parameters<I18nService['t']>[1];
+
+interface MensajeError {
+  clave: ClaveTraduccion;
+  params?: ParamsTraduccion;
+}
 
 @Component({
-  imports: [FormField, DatePipe],
+  imports: [FormField, TranslatePipe, DatePipe],
   selector: 'app-reviews',
   styleUrl: './reviews.css',
   templateUrl: './reviews.html',
-  host: { '(document:keydown.escape)': 'cerrarPanel()' },
+  host: { '(document:keydown.escape)': 'onEscape()'},
 })
 export class Reviews {
   private service = inject(ReviewsService);
   private api = environment.apiUrl
+  private readonly i18n = inject(I18nService);
+  private readonly auth = inject(Auth); 
+
   readonly maxFotos = 5;
   readonly maxBytes = 5 * 1024 * 1024;
 
@@ -226,4 +241,134 @@ export class Reviews {
     });
   }
 
+  formatearFecha(iso: string) {
+    return new Date(iso).toLocaleDateString(this.i18n.t('common.dateLocale'));
+  }
+
+  etiquetaEstrellas(n: number) {
+    return this.i18n.t('reviews.starsOf', { n });
+  }
+
+  textoError(e: MensajeError) {
+    return this.i18n.t(e.clave, e.params);
+  }
+
+  textoAgregarFotos() {
+    return this.i18n.t('reviews.addPhotos', { count: this.fotos().length, max: this.maxFotos });
+  }
+
+  textoAyudaFotos() {
+    return this.i18n.t('reviews.photosHint', { max: this.maxFotos });
+  }
+
+  esAdmin = computed(() => this.auth.getRole() === 'ROLE_ADMIN');
+
+  reviewEditando = signal<Review | null>(null);
+  quitarComentario = signal(false);
+  fotosMarcadas = signal<string[]>([]);
+  reviewAEliminar = signal<Review | null>(null);
+  procesando = signal(false);
+  errorAdmin = signal<MensajeError | null>(null);
+  toast = signal<{ texto: string; tipo: 'exito' | 'error' } | null>(null);
+  private toastTimer?: ReturnType<typeof setTimeout>;
+
+  hayCambios = computed(() => this.quitarComentario() || this.fotosMarcadas().length > 0);
+
+  fotoMarcada(url: string) {
+    return this.fotosMarcadas().includes(url);
+  }
+
+  abrirEdicion(r: Review) {
+    this.quitarComentario.set(false);
+    this.fotosMarcadas.set([]);
+    this.errorAdmin.set(null);
+    this.reviewEditando.set(r);
+  }
+
+  cerrarEdicion() {
+    if (this.procesando()) return;
+    this.reviewEditando.set(null);
+  }
+
+  alternarFoto(url: string) {
+    this.fotosMarcadas.update(l => (l.includes(url) ? l.filter(u => u !== url) : [...l, url]));
+  }
+
+  marcarTodasFotos() {
+    this.fotosMarcadas.set([...(this.reviewEditando()?.fotos ?? [])]);
+  }
+
+  desmarcarFotos() {
+    this.fotosMarcadas.set([]);
+  }
+
+  guardarEdicion() {
+    const r = this.reviewEditando();
+    if (!r || !this.hayCambios() || this.procesando()) return;
+
+    this.procesando.set(true);
+    this.errorAdmin.set(null);
+
+    this.service.moderar(r.id, this.quitarComentario(), this.fotosMarcadas()).subscribe({
+      next: actualizada => {
+        this.reviewsRes.update(list => list?.map(x => (x.id === actualizada.id ? actualizada : x)));
+        this.procesando.set(false);
+        this.reviewEditando.set(null);
+        this.mostrarToast('reviews.toastUpdated', 'exito');
+      },
+      error: () => {
+        this.procesando.set(false);
+        this.errorAdmin.set({ clave: 'reviews.errorModerate' });
+      },
+    });
+  }
+
+  pedirEliminar(r: Review) {
+    this.errorAdmin.set(null);
+    this.reviewAEliminar.set(r);
+  }
+
+  cancelarEliminar() {
+    if (this.procesando()) return;
+    this.reviewAEliminar.set(null);
+  }
+
+  confirmarEliminar() {
+    const r = this.reviewAEliminar();
+    if (!r || this.procesando()) return;
+
+    this.procesando.set(true);
+    this.errorAdmin.set(null);
+
+    this.service.eliminar(r.id).subscribe({
+      next: () => {
+        this.reviewsRes.update(list => list?.filter(x => x.id !== r.id));
+        this.misDestinosRes.reload(); 
+        this.procesando.set(false);
+        this.reviewAEliminar.set(null);
+        this.mostrarToast('reviews.toastDeleted', 'exito');
+      },
+      error: () => {
+        this.procesando.set(false);
+        this.errorAdmin.set({ clave: 'reviews.errorDelete' });
+      },
+    });
+  }
+
+  textoEliminar() {
+    const r = this.reviewAEliminar();
+    return r ? this.i18n.t('reviews.deleteDesc', { author: r.autor, destination: r.destino }) : '';
+  }
+
+  onEscape() {
+    if (this.reviewAEliminar()) this.cancelarEliminar();
+    else if (this.reviewEditando()) this.cerrarEdicion();
+    else this.cerrarPanel();
+  }
+
+  private mostrarToast(clave: ClaveTraduccion, tipo: 'exito' | 'error') {
+    clearTimeout(this.toastTimer);
+    this.toast.set({ texto: this.i18n.t(clave), tipo });
+    this.toastTimer = setTimeout(() => this.toast.set(null), 4000);
+  }
 }
