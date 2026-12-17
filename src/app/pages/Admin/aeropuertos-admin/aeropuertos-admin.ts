@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AeropuertoService } from '../../../services/aeropuerto-service';
-import { Aeropuerto } from '../../../Models/Aeropuerto';
+import { Aeropuerto, AeropuertoRequest } from '../../../Models/Aeropuerto';
 import { TranslatePipe } from '../../../pipes/translate.pipe';
 import { I18nService } from '../../../services/i18n';
 import type { TranslationKey } from '../../../i18n/es';
@@ -14,7 +14,7 @@ const SOLO_LETRAS = /^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ ]+$/;
 const NOMBRE_AEROPUERTO = /^(?=(?:.*[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ]){4,})[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ ]+$/;
 
 type Toast = { texto: string; tipo: 'exito' | 'info' | 'error' };
-type CampoAeropuerto = 'nombre' | 'iata' | 'ciudad' | 'pais';
+type CampoAeropuerto = 'nombre' | 'iata' | 'ciudad' | 'pais' | 'latitud' | 'longitud';
 type ErroresAeropuerto = Partial<Record<CampoAeropuerto, TranslationKey>>;
 
 // Debe coincidir con la duración de las animaciones overlay-out / modal-out del CSS (igual que vuelos-admin)
@@ -64,6 +64,8 @@ export class AeropuertosAdmin implements OnInit {
   formCodigoIata = signal('');
   formCiudad = signal('');
   formPais = signal('');
+  formLatitud = signal('');
+  formLongitud = signal('');
     /** Se activa al intentar guardar: recién ahí se marcan los obligatorios vacíos. */
   intentoGuardar = signal(false);
 
@@ -111,6 +113,21 @@ export class AeropuertosAdmin implements OnInit {
     const pais = this.formPais().trim();
     if ((pais && !SOLO_LETRAS.test(pais)) || (!pais && intento)) e.pais = 'adminAirports.errCountryInvalid';
 
+    const latStr = this.formLatitud().trim();
+    const lonStr = this.formLongitud().trim();
+    if ((latStr !== '') !== (lonStr !== '')) {
+      if (!latStr) e.latitud = 'adminAirports.errCoordsPair';
+      if (!lonStr) e.longitud = 'adminAirports.errCoordsPair';
+    }
+    if (latStr !== '') {
+      const lat = Number(latStr);
+      if (Number.isNaN(lat) || lat < -90 || lat > 90) e.latitud = 'adminAirports.errLatRange';
+    }
+    if (lonStr !== '') {
+      const lon = Number(lonStr);
+      if (Number.isNaN(lon) || lon < -180 || lon > 180) e.longitud = 'adminAirports.errLonRange';
+    }
+
     return e;
   });
 
@@ -156,6 +173,12 @@ export class AeropuertosAdmin implements OnInit {
     return (event.target as HTMLInputElement).value;
   }
 
+  actualizarCoordenada(campo: 'lat' | 'lon', valor: unknown): void {
+    const texto = valor === null || valor === undefined ? '' : String(valor);
+    if (campo === 'lat') this.formLatitud.set(texto);
+    else this.formLongitud.set(texto);
+  }
+
   // ================= Alta y Modificación de Aeropuerto =================
 
   abrirModalAlta(): void {
@@ -167,6 +190,8 @@ export class AeropuertosAdmin implements OnInit {
     this.formCodigoIata.set('');
     this.formCiudad.set('');
     this.formPais.set('');
+    this.formLatitud.set('');
+    this.formLongitud.set('');
     this.modalFormularioAbierto.set(true);
   }
 
@@ -179,6 +204,8 @@ export class AeropuertosAdmin implements OnInit {
     this.formCodigoIata.set(a.codigoIata);
     this.formCiudad.set(a.ciudad);
     this.formPais.set(a.pais);
+    this.formLatitud.set(a.latitud != null ? String(a.latitud) : '');
+    this.formLongitud.set(a.longitud != null ? String(a.longitud) : '');
     this.modalFormularioAbierto.set(true);
   }
 
@@ -201,7 +228,13 @@ export class AeropuertosAdmin implements OnInit {
     this.guardando.set(true);
     this.formularioError.set(null);
 
-    const dto = { nombre, codigoIata, ciudad, pais };
+    const dto: AeropuertoRequest = { nombre, codigoIata, ciudad, pais };
+    const latStr = this.formLatitud().trim();
+    const lonStr = this.formLongitud().trim();
+    if (latStr !== '' && lonStr !== '') {
+      dto.latitud = Number(latStr);
+      dto.longitud = Number(lonStr);
+    }
     const actual = this.aeropuertoEnEdicion();
     const peticion = actual
       ? this.aeropuertoService.actualizarAeropuerto(actual.id, dto)
