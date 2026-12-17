@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { CapacidadCargaVuelo, ImpactoCancelacion, ValidacionVuelo, Vuelo, VueloRequest } from '../Models/Vuelo';
+import { CapacidadCargaVuelo, EstimacionDuracionVuelo, ImpactoCancelacion, ValidacionVuelo, Vuelo, VueloRequest } from '../Models/Vuelo';
 import { Aeropuerto } from '../Models/Aeropuerto';
 import { Avion } from '../Models/Avion';
 import { FiltroVuelos } from '../Models/FiltroVuelos';
@@ -59,6 +59,23 @@ export class VueloService {
   /** Capacidad máxima de carga del avión, peso reservado y kg disponibles en el vuelo. */
   obtenerCapacidadCarga(id: number): Observable<CapacidadCargaVuelo> {
     return this.http.get<CapacidadCargaVuelo>(`${this.baseUrl}/${id}/capacidad-carga`);
+  }
+
+  /** Estima distancia aérea (Haversine), duración promedio y fecha/hora de llegada (solo ADMIN). */
+  estimarDuracion(
+    origenId: number,
+    destinoId: number,
+    escala: boolean,
+    fechaSalida?: string,
+    horaSalida?: string
+  ): Observable<EstimacionDuracionVuelo> {
+    let params = new HttpParams()
+      .set('origenId', origenId)
+      .set('destinoId', destinoId)
+      .set('escala', escala);
+    if (fechaSalida) params = params.set('fechaSalida', fechaSalida);
+    if (horaSalida) params = params.set('horaSalida', horaSalida);
+    return this.http.get<EstimacionDuracionVuelo>(`${this.baseUrl}/estimar-duracion`, { params });
   }
 
   /** Aeropuertos para armar el formulario de alta/modificación. */

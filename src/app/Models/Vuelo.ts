@@ -41,6 +41,18 @@ export interface ValidacionVuelo {
   mensaje: string | null;
 }
 
+/** Respuesta de GET /api/vuelos/estimar-duracion (SCRUM-117). */
+export interface EstimacionDuracionVuelo {
+  estimable: boolean;
+  distanciaKm: number | null;
+  duracionMinutos: number | null;
+  duracionFormateada: string | null;
+  fechaLlegadaEstimada: string | null;
+  horaLlegadaEstimada: string | null;
+  incluyeEscala: boolean;
+  mensaje: string | null;
+}
+
 /** Cuerpo que espera el backend para el alta (POST) y la modificación (PUT) de un vuelo. */
 export interface VueloRequest {
   aeropuertoOrigenId: number;
