@@ -44,6 +44,18 @@ describe('VuelosAdmin', () => {
     vi.spyOn(vueloService, 'obtenerAeropuertos').mockReturnValue(of(aeropuertosMock));
     vi.spyOn(vueloService, 'obtenerAviones').mockReturnValue(of(avionesMock));
     vi.spyOn(vueloService, 'validar').mockReturnValue(of({ valido: true, mensaje: null }));
+    vi.spyOn(vueloService, 'estimarDuracion').mockReturnValue(
+      of({
+        estimable: true,
+        distanciaKm: 646,
+        duracionMinutos: 75,
+        duracionFormateada: '1h 15m',
+        fechaLlegadaEstimada: futuroFecha(2),
+        horaLlegadaEstimada: '11:15:00',
+        incluyeEscala: false,
+        mensaje: null,
+      })
+    );
 
     fixture = TestBed.createComponent(VuelosAdmin);
     component = fixture.componentInstance;
@@ -182,5 +194,35 @@ describe('VuelosAdmin', () => {
     expect((component as any).fAsientosPrimera()).toBe(0);
     expect((component as any).fAsientosEjecutiva()).toBe(0);
     expect((component as any).fAsientosEconomica()).toBe(10);
+  });
+
+  it('autocompleta fecha y hora de llegada usando la estimación geodésica en alta y permite ajuste manual', async () => {
+    const fecha = futuroFecha(2);
+    (component as any).abrirAlta();
+    (component as any).fOrigenId.set(1);
+    (component as any).fDestinoId.set(2);
+    (component as any).fFechaSalida.set(fecha);
+    (component as any).fSalidaHora.set('10');
+    (component as any).fSalidaMin.set('00');
+    fixture.detectChanges();
+
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    fixture.detectChanges();
+
+    expect(vueloService.estimarDuracion).toHaveBeenCalledWith(1, 2, false, fecha, '10:00');
+    expect((component as any).fFechaLlegada()).toBe(fecha);
+    expect((component as any).fLlegadaHora()).toBe('11');
+    expect((component as any).fLlegadaMin()).toBe('15');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('1h 15m');
+
+    // Si el administrador ajusta manualmente la llegada, se respeta y puede volver a aplicar la estimación
+    (component as any).elegirHora('llegada', '13');
+    expect((component as any).llegadaEditadaManualmente()).toBe(true);
+    expect((component as any).llegadaCoincideConEstimacion()).toBe(false);
+
+    (component as any).aplicarEstimacion();
+    expect((component as any).fLlegadaHora()).toBe('11');
+    expect((component as any).fLlegadaMin()).toBe('15');
+    expect((component as any).llegadaCoincideConEstimacion()).toBe(true);
   });
 });
