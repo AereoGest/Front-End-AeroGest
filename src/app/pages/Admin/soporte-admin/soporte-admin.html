@@ -1,0 +1,200 @@
+<section class="soporte-admin container">
+  <header class="sa-header">
+    <div>
+      <span class="section-eyebrow">{{ 'supportAdmin.eyebrow' | translate }}</span>
+      <h2 class="section-title">{{ 'supportAdmin.title' | translate }}</h2>
+      <p class="sa-subtitle">{{ 'supportAdmin.subtitle' | translate }}</p>
+    </div>
+    <a routerLink="/soporte-staff" class="btn btn-dark">
+      {{ 'supportAdmin.openStaffInbox' | translate }}
+    </a>
+  </header>
+
+  @if (mensajeExito()) {
+    <p class="sa-alert sa-alert--ok" role="status">{{ mensajeExito() }}</p>
+  }
+  @if (mensajeError()) {
+    <p class="sa-alert sa-alert--err" role="alert">{{ mensajeError() }}</p>
+  }
+
+  <div class="sa-tabs" role="tablist">
+    <button type="button" class="tab-btn" [class.active]="subTab() === 'faqs'" (click)="subTab.set('faqs')">
+      {{ 'supportAdmin.tabFaqs' | translate }} ({{ faqs().length }})
+    </button>
+    <button type="button" class="tab-btn" [class.active]="subTab() === 'conocimiento'" (click)="subTab.set('conocimiento')">
+      {{ 'supportAdmin.tabKnowledge' | translate }} ({{ conocimiento().length }})
+    </button>
+  </div>
+
+  <!-- FAQs en BDD -->
+  @if (subTab() === 'faqs') {
+    <div class="sa-toolbar">
+      <button type="button" class="btn btn-dark" (click)="abrirNuevaFaq()">
+        {{ 'supportAdmin.newFaq' | translate }}
+      </button>
+    </div>
+
+    @if (faqs().length === 0) {
+      <p class="sa-empty">{{ 'supportAdmin.emptyFaqs' | translate }}</p>
+    } @else {
+      <div class="sa-list">
+        @for (faq of faqs(); track faq.id) {
+          <article class="sa-card" [class.inactiva]="!faq.activa">
+            <div class="sa-card-body">
+              <div class="sa-badges">
+                <span class="sa-badge">{{ faq.categoria }}</span>
+                <span class="sa-badge" [class.sa-badge--ok]="faq.activa">
+                  {{ faq.activa ? ('supportAdmin.faqActive' | translate) : ('adminDiscounts.statusInactive' | translate) }}
+                </span>
+              </div>
+              <h3>{{ faq.pregunta }}</h3>
+              <p>{{ faq.respuesta }}</p>
+            </div>
+            <div class="sa-card-actions">
+              <button type="button" class="btn-accion" (click)="abrirEditarFaq(faq)">
+                {{ 'supportAdmin.edit' | translate }}
+              </button>
+              <button type="button" class="btn-accion btn-accion--danger" (click)="eliminarFaq(faq)">
+                {{ 'supportAdmin.delete' | translate }}
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+
+  <!-- Conocimiento personalizado para OpenAI -->
+  @if (subTab() === 'conocimiento') {
+    <div class="sa-toolbar">
+      <button type="button" class="btn btn-dark" (click)="abrirNuevoConocimiento()">
+        {{ 'supportAdmin.newKnowledge' | translate }}
+      </button>
+    </div>
+
+    @if (conocimiento().length === 0) {
+      <p class="sa-empty">{{ 'supportAdmin.emptyKnowledge' | translate }}</p>
+    } @else {
+      <div class="sa-list">
+        @for (item of conocimiento(); track item.id) {
+          <article class="sa-card" [class.inactiva]="!item.activo">
+            <div class="sa-card-body">
+              <div class="sa-badges">
+                <span class="sa-badge" [class.sa-badge--ok]="item.activo">
+                  {{ item.activo ? ('supportAdmin.faqActive' | translate) : ('adminDiscounts.statusInactive' | translate) }}
+                </span>
+              </div>
+              <h3>{{ item.titulo }}</h3>
+              <p>{{ item.contenido }}</p>
+            </div>
+            <div class="sa-card-actions">
+              <button type="button" class="btn-accion" (click)="abrirEditarConocimiento(item)">
+                {{ 'supportAdmin.edit' | translate }}
+              </button>
+              <button type="button" class="btn-accion btn-accion--danger" (click)="eliminarConocimiento(item)">
+                {{ 'supportAdmin.delete' | translate }}
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+
+  <!-- Modal Alta/Edición FAQ -->
+  @if (modalFaqAbierto()) {
+    <div class="sa-overlay" (click)="modalFaqAbierto.set(false)">
+      <div class="sa-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <h3>{{ (editandoFaqId() ? 'supportAdmin.edit' : 'supportAdmin.newFaq') | translate }}</h3>
+
+        <label class="sa-field">
+          <span>{{ 'supportAdmin.faqQuestion' | translate }}</span>
+          <input type="text" class="sa-input" maxlength="500"
+            [ngModel]="fPregunta()" (ngModelChange)="fPregunta.set($event)" />
+        </label>
+
+        <label class="sa-field">
+          <span>{{ 'supportAdmin.faqAnswer' | translate }}</span>
+          <textarea rows="4" class="sa-input"
+            [ngModel]="fRespuesta()" (ngModelChange)="fRespuesta.set($event)"></textarea>
+        </label>
+
+        <div class="sa-row">
+          <label class="sa-field">
+            <span>{{ 'supportAdmin.faqCategory' | translate }}</span>
+            <input type="text" class="sa-input" maxlength="100"
+              [ngModel]="fCategoria()" (ngModelChange)="fCategoria.set($event)" />
+          </label>
+          <label class="sa-field">
+            <span>{{ 'supportAdmin.faqOrder' | translate }}</span>
+            <input type="number" class="sa-input"
+              [ngModel]="fOrden()" (ngModelChange)="fOrden.set($event)" />
+          </label>
+        </div>
+
+        <label class="sa-field">
+          <span>{{ 'supportAdmin.faqKeywords' | translate }}</span>
+          <input type="text" class="sa-input" maxlength="500"
+            [ngModel]="fPalabrasClave()" (ngModelChange)="fPalabrasClave.set($event)" />
+        </label>
+
+        <label class="sa-check">
+          <input type="checkbox" [checked]="fActiva()" (change)="fActiva.set($any($event.target).checked)" />
+          <span>{{ 'supportAdmin.faqActive' | translate }}</span>
+        </label>
+
+        @if (errorForm()) {
+          <p class="sa-alert sa-alert--err" role="alert">{{ errorForm() }}</p>
+        }
+
+        <div class="sa-modal-actions">
+          <button type="button" class="btn-accion" (click)="modalFaqAbierto.set(false)">
+            {{ 'common.cancel' | translate }}
+          </button>
+          <button type="button" class="btn btn-dark" [disabled]="guardando()" (click)="guardarFaq()">
+            {{ (guardando() ? 'supportAdmin.saving' : 'supportAdmin.save') | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Conocimiento IA -->
+  @if (modalKnAbierto()) {
+    <div class="sa-overlay" (click)="modalKnAbierto.set(false)">
+      <div class="sa-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <h3>{{ (editandoKnId() ? 'supportAdmin.edit' : 'supportAdmin.newKnowledge') | translate }}</h3>
+
+        <label class="sa-field">
+          <span>{{ 'supportAdmin.knTitle' | translate }}</span>
+          <input type="text" class="sa-input" maxlength="200"
+            [ngModel]="kTitulo()" (ngModelChange)="kTitulo.set($event)" />
+        </label>
+
+        <label class="sa-field">
+          <span>{{ 'supportAdmin.knContent' | translate }}</span>
+          <textarea rows="5" class="sa-input"
+            [ngModel]="kContenido()" (ngModelChange)="kContenido.set($event)"></textarea>
+        </label>
+
+        <label class="sa-check">
+          <input type="checkbox" [checked]="kActivo()" (change)="kActivo.set($any($event.target).checked)" />
+          <span>{{ 'supportAdmin.knActive' | translate }}</span>
+        </label>
+
+        @if (errorForm()) {
+          <p class="sa-alert sa-alert--err" role="alert">{{ errorForm() }}</p>
+        }
+
+        <div class="sa-modal-actions">
+          <button type="button" class="btn-accion" (click)="modalKnAbierto.set(false)">
+            {{ 'common.cancel' | translate }}
+          </button>
+          <button type="button" class="btn btn-dark" [disabled]="guardando()" (click)="guardarConocimiento()">
+            {{ (guardando() ? 'supportAdmin.saving' : 'supportAdmin.save') | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</section>
