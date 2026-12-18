@@ -48,6 +48,7 @@
             <li><a routerLink="/alertas">{{ 'nav.priceAlerts' | translate }}</a></li>
             @if (auth.esEmpleado() || auth.esAdmin()) {
               <li><a routerLink="/check-in-mostrador">{{ 'footer.deskCheckin' | translate }}</a></li>
+              <li><a routerLink="/soporte-staff">{{ 'nav.staffSupport' | translate }}</a></li>
             }
           } @else {
             <li><a routerLink="/login">{{ 'footer.login' | translate }}</a></li>
@@ -63,6 +64,7 @@
 
         <ul class="footer-links">
           <li><a routerLink="/ayuda">{{ 'footer.helpCenter' | translate }}</a></li>
+          <li><a routerLink="/soporte">{{ 'nav.support' | translate }}</a></li>
           @if (auth.usuarioAutenticado()) {
             <li><a routerLink="/perfil">{{ 'nav.profile' | translate }}</a></li>
             <li><a routerLink="/settings">{{ 'nav.settings' | translate }}</a></li>

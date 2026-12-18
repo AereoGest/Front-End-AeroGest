@@ -1,0 +1,274 @@
+<section class="soporte-page">
+  <div class="container">
+    <header class="soporte-header">
+      <div>
+        <span class="soporte-eyebrow">{{ 'support.eyebrow' | translate }}</span>
+        <h1 class="soporte-title">{{ 'support.title' | translate }}</h1>
+        <p class="soporte-subtitle">{{ 'support.subtitle' | translate }}</p>
+      </div>
+
+      @if (auth.esEmpleado() || auth.esAdmin()) {
+        <a routerLink="/soporte-staff" class="btn btn-dark">
+          {{ 'supportAdmin.openStaffInbox' | translate }}
+        </a>
+      }
+    </header>
+
+    <nav class="soporte-tabs" role="tablist">
+      <button type="button" role="tab" class="tab-btn"
+        [class.active]="tabActiva() === 'faqs'" [attr.aria-selected]="tabActiva() === 'faqs'"
+        (click)="seleccionarTab('faqs')">
+        {{ 'support.tabFaqs' | translate }}
+      </button>
+      <button type="button" role="tab" class="tab-btn"
+        [class.active]="tabActiva() === 'ia'" [attr.aria-selected]="tabActiva() === 'ia'"
+        (click)="seleccionarTab('ia')">
+        ✨ {{ 'support.tabAi' | translate }}
+      </button>
+      <button type="button" role="tab" class="tab-btn"
+        [class.active]="tabActiva() === 'humano'" [attr.aria-selected]="tabActiva() === 'humano'"
+        (click)="seleccionarTab('humano')">
+        💬 {{ 'support.tabHuman' | translate }}
+      </button>
+    </nav>
+
+    <!-- 1. FAQs administrables en BDD -->
+    @if (tabActiva() === 'faqs') {
+      <section class="soporte-panel">
+        <div class="faq-toolbar">
+          <input
+            type="search"
+            class="soporte-input"
+            [placeholder]="'support.searchFaqs' | translate"
+            [value]="busquedaFaq()"
+            (input)="busquedaFaq.set($any($event.target).value)" />
+
+          <div class="faq-chips">
+            <button type="button" class="chip" [class.active]="categoriaFaq() === 'TODAS'"
+              (click)="categoriaFaq.set('TODAS')">
+              {{ 'support.allCategories' | translate }}
+            </button>
+            @for (cat of categoriasFaq(); track cat) {
+              <button type="button" class="chip" [class.active]="categoriaFaq() === cat"
+                (click)="categoriaFaq.set(cat)">
+                {{ cat }}
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (cargandoFaqs()) {
+          <p class="estado-texto" role="status">{{ 'support.loadingFaqs' | translate }}</p>
+        } @else if (faqsFiltradas().length === 0) {
+          <div class="estado-vacio">
+            <p>{{ 'support.noFaqs' | translate }}</p>
+            <div class="estado-acciones">
+              <button type="button" class="btn btn-dark" (click)="seleccionarTab('ia')">
+                {{ 'support.askAiInstead' | translate }}
+              </button>
+              <button type="button" class="btn btn-sec" (click)="seleccionarTab('humano')">
+                {{ 'support.talkToHuman' | translate }}
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="faq-lista">
+            @for (faq of faqsFiltradas(); track faq.id) {
+              <details class="faq-item">
+                <summary>
+                  <span class="faq-cat">{{ faq.categoria }}</span>
+                  <span class="faq-q">{{ faq.pregunta }}</span>
+                </summary>
+                <p class="faq-a">{{ faq.respuesta }}</p>
+              </details>
+            }
+          </div>
+
+          <div class="faq-footer-cta">
+            <button type="button" class="btn btn-dark" (click)="seleccionarTab('ia')">
+              ✨ {{ 'support.askAiInstead' | translate }}
+            </button>
+            <button type="button" class="btn btn-sec" (click)="seleccionarTab('humano')">
+              💬 {{ 'support.talkToHuman' | translate }}
+            </button>
+          </div>
+        }
+      </section>
+    }
+
+    <!-- 2. Chat automático con IA (OpenRouter + info pública de la aerolínea) -->
+    @if (tabActiva() === 'ia') {
+      <section class="soporte-panel chat-ia-panel">
+        <div class="ia-quick-prompts">
+          <button type="button" class="chip" (click)="enviarPreguntaIa(i18n.t('support.aiQuick1'))">
+            {{ 'support.aiQuick1' | translate }}
+          </button>
+          <button type="button" class="chip" (click)="enviarPreguntaIa(i18n.t('support.aiQuick2'))">
+            {{ 'support.aiQuick2' | translate }}
+          </button>
+          <button type="button" class="chip" (click)="enviarPreguntaIa(i18n.t('support.aiQuick3'))">
+            {{ 'support.aiQuick3' | translate }}
+          </button>
+        </div>
+
+        <div class="chat-mensajes" aria-live="polite">
+          @for (msg of mensajesIa(); track $index) {
+            <div class="burbuja" [class.burbuja--user]="msg.rol === 'user'" [class.burbuja--bot]="msg.rol === 'assistant'">
+              @if (msg.proveedor) {
+                <span class="burbuja-meta">
+                  {{ (msg.proveedor === 'OPENROUTER' ? 'support.aiBadgeOpenRouter' : 'support.aiBadgeLocal') | translate }}
+                </span>
+              }
+              <p class="burbuja-texto">{{ msg.contenido }}</p>
+              @if (msg.sugerirHumano) {
+                <div class="burbuja-accion">
+                  <span>{{ 'support.aiSuggestHuman' | translate }}</span>
+                  <button type="button" class="btn-mini" (click)="seleccionarTab('humano')">
+                    {{ 'support.talkToHuman' | translate }}
+                  </button>
+                </div>
+              }
+            </div>
+          }
+          @if (enviandoIa()) {
+            <div class="burbuja burbuja--bot" role="status">
+              <p class="burbuja-texto">{{ 'support.aiThinking' | translate }}</p>
+            </div>
+          }
+        </div>
+
+        <form class="chat-form" (ngSubmit)="enviarPreguntaIa()">
+          <input
+            type="text"
+            class="soporte-input"
+            name="inputIa"
+            maxlength="1000"
+            [placeholder]="'support.aiPlaceholder' | translate"
+            [ngModel]="inputIa()"
+            (ngModelChange)="inputIa.set($event)" />
+          <button type="submit" class="btn btn-dark" [disabled]="enviandoIa() || !inputIa().trim()">
+            {{ 'support.aiSend' | translate }}
+          </button>
+        </form>
+      </section>
+    }
+
+    <!-- 3. Chat humano con Staff autorizado -->
+    @if (tabActiva() === 'humano') {
+      <section class="soporte-panel">
+        @if (!auth.usuarioAutenticado()) {
+          <div class="estado-vacio">
+            <h2>{{ 'support.humanLoginTitle' | translate }}</h2>
+            <p>{{ 'support.humanLoginDesc' | translate }}</p>
+            <a routerLink="/login" class="btn btn-dark">{{ 'support.humanLoginBtn' | translate }}</a>
+          </div>
+        } @else {
+          <div class="human-layout">
+            <aside class="human-sidebar">
+              <div class="human-sidebar-head">
+                <h2>{{ 'support.myConversations' | translate }}</h2>
+                <button type="button" class="btn btn-dark btn-sm" (click)="iniciarNuevaConsulta()">
+                  {{ 'support.newConversation' | translate }}
+                </button>
+              </div>
+
+              @if (conversaciones().length === 0 && !cargandoConversaciones()) {
+                <p class="estado-texto">{{ 'support.noConversations' | translate }}</p>
+              } @else {
+                <ul class="conv-lista">
+                  @for (c of conversaciones(); track c.id) {
+                    <li>
+                      <button type="button" class="conv-item"
+                        [class.active]="conversacionActiva()?.id === c.id"
+                        (click)="abrirConversacion(c.id)">
+                        <span class="conv-asunto">{{ c.asunto }}</span>
+                        <span class="badge-estado" [attr.data-estado]="c.estado">
+                          {{ estadoKey(c.estado) | translate }}
+                        </span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </aside>
+
+            <div class="human-main">
+              @if (errorHumano()) {
+                <p class="alerta-error" role="alert">{{ errorHumano() }}</p>
+              }
+
+              @if (mostrandoNueva()) {
+                <form class="nueva-conv-form" (ngSubmit)="crearConversacion()">
+                  <h3>{{ 'support.newConversation' | translate }}</h3>
+                  <label class="campo">
+                    <span>{{ 'support.subjectLabel' | translate }}</span>
+                    <input type="text" class="soporte-input" name="asunto" maxlength="200"
+                      [placeholder]="'support.subjectPlaceholder' | translate"
+                      [ngModel]="nuevoAsunto()" (ngModelChange)="nuevoAsunto.set($event)" />
+                  </label>
+                  <label class="campo">
+                    <span>{{ 'support.initialMsgLabel' | translate }}</span>
+                    <textarea rows="4" class="soporte-input" name="mensajeInicial" maxlength="2000"
+                      [placeholder]="'support.initialMsgPlaceholder' | translate"
+                      [ngModel]="nuevoMensaje()" (ngModelChange)="nuevoMensaje.set($event)"></textarea>
+                  </label>
+                  <button type="submit" class="btn btn-dark" [disabled]="creandoConversacion()">
+                    {{ (creandoConversacion() ? 'support.creating' : 'support.createConvBtn') | translate }}
+                  </button>
+                </form>
+              } @else if (conversacionActiva(); as conv) {
+                <div class="conv-header">
+                  <div>
+                    <h3>{{ conv.asunto }}</h3>
+                    <p class="conv-sub">
+                      @if (conv.agenteNombre) {
+                        {{ 'support.assignedTo' | translate:{ name: conv.agenteNombre } }}
+                      } @else {
+                        {{ 'support.waitingAgent' | translate }}
+                      }
+                    </p>
+                  </div>
+                  <div class="conv-header-actions">
+                    <span class="badge-estado" [attr.data-estado]="conv.estado">
+                      {{ estadoKey(conv.estado) | translate }}
+                    </span>
+                    <button type="button" class="btn-mini" (click)="alternarCierreConversacion()">
+                      {{ (conv.estado === 'CERRADA' ? 'support.reopenConv' : 'support.closeConv') | translate }}
+                    </button>
+                  </div>
+                </div>
+
+                <div class="chat-mensajes">
+                  @for (m of conv.mensajes; track m.id) {
+                    <div class="burbuja"
+                      [class.burbuja--user]="m.tipoRemitente === 'USUARIO'"
+                      [class.burbuja--bot]="m.tipoRemitente === 'STAFF'"
+                      [class.burbuja--sys]="m.tipoRemitente === 'SISTEMA'">
+                      <span class="burbuja-meta">{{ m.remitenteNombre }} · {{ m.fechaEnvio | date:'dd/MM HH:mm' }}</span>
+                      <p class="burbuja-texto">{{ m.contenido }}</p>
+                    </div>
+                  }
+                </div>
+
+                @if (conv.estado === 'CERRADA') {
+                  <p class="estado-texto">{{ 'support.closedHint' | translate }}</p>
+                } @else {
+                  <form class="chat-form" (ngSubmit)="enviarRespuestaUsuario()">
+                    <input type="text" class="soporte-input" name="respuestaUsuario" maxlength="2000"
+                      [placeholder]="'support.replyPlaceholder' | translate"
+                      [ngModel]="respuestaUsuario()" (ngModelChange)="respuestaUsuario.set($event)" />
+                    <button type="submit" class="btn btn-dark" [disabled]="enviandoMensaje() || !respuestaUsuario().trim()">
+                      {{ 'support.send' | translate }}
+                    </button>
+                  </form>
+                }
+              } @else {
+                <p class="estado-texto">{{ 'support.selectConversation' | translate }}</p>
+              }
+            </div>
+          </div>
+        }
+      </section>
+    }
+  </div>
+</section>

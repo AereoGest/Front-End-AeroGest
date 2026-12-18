@@ -4,13 +4,12 @@ import { form, FormField, max, maxLength, min, required } from '@angular/forms/s
 import { ReviewsService } from '../../services/reviews-service';
 import { environment } from '../../../environments/environment';
 import { Review } from '../../Models/Review';
-import {Destino} from '../../Models/Destino'
+import { Destino } from '../../Models/Destino';
 import { DestinoViajado } from '../../Models/DestinoViajado';
 import { Orden } from '../../Models/Orden';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { I18nService } from '../../services/i18n';
-import { Auth } from '../../services/auth'; 
-import { Destino } from '../../Models/Destino';
+import { Auth } from '../../services/auth';
 
 type ClaveTraduccion = Parameters<I18nService['t']>[0];
 type ParamsTraduccion = Parameters<I18nService['t']>[1];
@@ -21,7 +20,7 @@ interface MensajeError {
 }
 
 @Component({
-  imports: [FormField, TranslatePipe, DatePipe],
+  imports: [FormField, TranslatePipe],
   selector: 'app-reviews',
   styleUrl: './reviews.css',
   templateUrl: './reviews.html',
