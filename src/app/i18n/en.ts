@@ -1315,6 +1315,7 @@ export const en: Record<TranslationKey, string> = {
   'reviews.errorAlready': "You've already reviewed this destination.",
   'reviews.errorNotTraveled': 'You can only review destinations you have already traveled to.',
   'reviews.errorGeneric': "Couldn't post your review. Please try again.",
+  'adminPlanes.errorPassengersEven': 'Capacity must be an even number, minimum 4.',
   'reviews.moderated': 'This review was moderated by an administrator.',
   'reviews.edit': 'Edit',
   'reviews.delete': 'Delete',

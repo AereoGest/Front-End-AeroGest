@@ -2,6 +2,6 @@ import AsientoVista from "./AsientoVista";
 
 export default interface FilaAsientos {
   numero: number;
-  asientosIzquierda: AsientoVista[];
-  asientosDerecha: AsientoVista[];
+  asientosIzquierda: (AsientoVista | null)[];
+  asientosDerecha: (AsientoVista | null)[];
 }

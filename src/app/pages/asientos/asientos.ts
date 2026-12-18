@@ -179,53 +179,44 @@ export class Asientos implements OnInit {
 
   private construirFilasCategoria(asientos: Asiento[], cfg: ConfigCategoria): FilaAsientos[] {
     const parsed = asientos
-      .map((asiento) => ({
-        asiento,
-        ...this.parsearCodigo(asiento.codigo),
-      }))
-      .sort((a, b) => a.fila - b.fila || a.columna.localeCompare(b.columna));
+    .map((asiento) => ({
+      asiento,
+      ...this.parsearCodigo(asiento.codigo),
+    }))
+    .sort((a, b) => a.fila - b.fila || a.columna.localeCompare(b.columna));
 
-    // El punto de pasillo se calcula sobre todas las columnas de la categoría para
-    // alinear correctamente tanto filas completas como la última fila parcial.
-    const columnasOrdenadas = Array.from(new Set(parsed.map((p) => p.columna))).sort((a, b) =>
+    // Columnas de la categoría y corte de pasillo
+    const columnas = Array.from(new Set(parsed.map((p) => p.columna))).sort((a, b) =>
       a.localeCompare(b)
     );
-    const corteIzquierda = Math.ceil(columnasOrdenadas.length / 2);
-    const columnasIzquierda = new Set(columnasOrdenadas.slice(0, corteIzquierda));
+    const corte = Math.ceil(columnas.length / 2);
+    const colsIzquierda = columnas.slice(0, corte);
+    const colsDerecha = columnas.slice(corte);
 
-    const porFila = new Map<number, typeof parsed>();
+    // fila -> (columna -> asiento)
+    const porFila = new Map<number, Map<string, AsientoVista>>();
     for (const item of parsed) {
-      const filaActual = porFila.get(item.fila) ?? [];
-      filaActual.push(item);
-      porFila.set(item.fila, filaActual);
+      const vista: AsientoVista = {
+        id: item.asiento.codigo,
+        backendId: item.asiento.id,
+        clase: cfg.claseTexto,
+        categoria: cfg.categoria,
+        precio: Number(item.asiento.precioExtra ?? 0),
+        zona: cfg.zona,
+        ocupado: Boolean(item.asiento.ocupado),
+      };
+      const fila = porFila.get(item.fila) ?? new Map<string, AsientoVista>();
+      fila.set(item.columna, vista);
+      porFila.set(item.fila, fila);
     }
 
     return Array.from(porFila.entries())
       .sort(([a], [b]) => a - b)
-      .map(([numero, items]) => {
-        const asientosIzquierda: AsientoVista[] = [];
-        const asientosDerecha: AsientoVista[] = [];
-
-        for (const item of items) {
-          const vista: AsientoVista = {
-            id: item.asiento.codigo,
-            backendId: item.asiento.id,
-            clase: cfg.claseTexto,
-            categoria: cfg.categoria,
-            precio: Number(item.asiento.precioExtra ?? 0),
-            zona: cfg.zona,
-            ocupado: Boolean(item.asiento.ocupado),
-          };
-
-          if (columnasIzquierda.has(item.columna)) {
-            asientosIzquierda.push(vista);
-          } else {
-            asientosDerecha.push(vista);
-          }
-        }
-
-        return { numero, asientosIzquierda, asientosDerecha };
-      });
+      .map(([numero, vistas]) => ({
+        numero,
+        asientosIzquierda: colsIzquierda.map((c) => vistas.get(c) ?? null),
+        asientosDerecha: colsDerecha.map((c) => vistas.get(c) ?? null),
+      }));
   }
 
   private parsearCodigo(codigo: string): { fila: number; columna: string } {

@@ -20,6 +20,7 @@ type Toast = { texto: string; tipo: 'exito' | 'info' | 'error' };
 // Matrícula argentina (LV- + 3 letras, ej. LV-KFX) o formato interno (LV-A + números, ej. LV-A25)
 const PATRON_IDENTIFICADOR = /^LV-(A\d+|[A-Z]{3})$/;
 const MAX_CAPACIDAD_PASAJEROS = 900;
+const MIN_CAPACIDAD_PASAJEROS = 4;
 const MAX_LARGO_MODELO = 100;
 
 // Vuelos que todavía ocupan al avión (si no finalizaron)
@@ -119,6 +120,7 @@ export class AvionesAdmin implements OnInit {
     if (this.tieneValor(pasajeros)) {
       if (!Number.isInteger(Number(pasajeros)) || Number(pasajeros) <= 0) e.pasajeros = 'adminPlanes.errorPassengers';
       else if (Number(pasajeros) > MAX_CAPACIDAD_PASAJEROS) e.pasajeros = 'adminPlanes.errorPassengersMax';
+      else if (Number(pasajeros) < MIN_CAPACIDAD_PASAJEROS || Number(pasajeros) % 2 !== 0) e.pasajeros = 'adminPlanes.errorPassengersEven';
     }
 
     const bodega = this.fBodega();
