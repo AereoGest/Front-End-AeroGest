@@ -743,3 +743,67 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ── Estimación automática de duración y llegada (SCRUM-117) ── */
+.estimacion-vuelo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -14px 0 -8px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.estimacion-vuelo--cargando,
+.estimacion-vuelo--aviso {
+  background: var(--bg-subtle);
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+
+.estimacion-vuelo__info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.estimacion-vuelo__info strong {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.estimacion-vuelo__tag {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.estimacion-vuelo__detalle {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.btn-estimacion {
+  padding: 6px 12px;
+  border-radius: var(--radius-xlg);
+  border: 1px solid var(--accent);
+  background: var(--bg-elevated);
+  color: var(--accent-text);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+.btn-estimacion:hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}

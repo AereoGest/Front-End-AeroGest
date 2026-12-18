@@ -1339,6 +1339,21 @@ export const es = {
   'reviews.toastDeleted': 'Opinión eliminada. Se avisó al usuario por mail.',
   'reviews.errorModerate': 'No se pudo modificar la opinión. Probá de nuevo.',
   'reviews.errorDelete': 'No se pudo eliminar la opinión. Probá de nuevo.',
+  // ── Estimación automática de duración de vuelo (SCRUM-117) ──
+  'adminFlights.estimateLoading': 'Calculando duración promedio estimada...',
+  'adminFlights.estimateSummary': 'Duración promedio estimada: {duration} (~{distance} km)',
+  'adminFlights.estimateWithLayover': 'incluye margen estimado de escala',
+  'adminFlights.estimateArrivalApplied': 'Llegada autocompletada automáticamente ({date} {time}). Podés ajustarla manualmente.',
+  'adminFlights.estimateArrivalSuggested': 'Llegada sugerida: {date} {time}',
+  'adminFlights.estimateApplyBtn': 'Aplicar llegada estimada',
+  'adminFlights.estimateNeedDeparture': 'Completá la fecha y hora de salida para autocompletar la llegada.',
+  'adminFlights.estimateUnavailable': 'Sin coordenadas para estimar automáticamente. Podés ingresar la llegada manualmente.',
+  'adminAirports.latitude': 'Latitud (opcional)',
+  'adminAirports.longitude': 'Longitud (opcional)',
+  'adminAirports.coordsHint': 'Opcional: si se deja vacío, se completa automáticamente para aeropuertos comerciales conocidos.',
+  'adminAirports.errCoordsPair': 'Indicá tanto la latitud como la longitud.',
+  'adminAirports.errLatRange': 'La latitud debe estar entre -90 y 90.',
+  'adminAirports.errLonRange': 'La longitud debe estar entre -180 y 180.',
 };
 
 export type TranslationKey = keyof typeof es;
