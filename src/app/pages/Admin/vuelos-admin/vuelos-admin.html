@@ -310,12 +310,54 @@
           <p class="field-error field-error--fila">{{ e | translate }}</p>
         }
 
+        <!-- Estimación geodésica automática de duración y llegada (SCRUM-117) -->
+        @if (calculandoEstimacion()) {
+          <div class="estimacion-vuelo estimacion-vuelo--cargando" role="status">
+            <span>✈ {{ 'adminFlights.estimateLoading' | translate }}</span>
+          </div>
+        } @else if (estimacion(); as est) {
+          @if (est.estimable) {
+            <div class="estimacion-vuelo" role="status">
+              <div class="estimacion-vuelo__info">
+                <strong>
+                  ✈ {{ 'adminFlights.estimateSummary' | translate:{ duration: est.duracionFormateada, distance: (est.distanciaKm | number:'1.0-0') } }}
+                  @if (est.incluyeEscala) {
+                    <span class="estimacion-vuelo__tag">· {{ 'adminFlights.estimateWithLayover' | translate }}</span>
+                  }
+                </strong>
+                @if (est.fechaLlegadaEstimada && est.horaLlegadaEstimada) {
+                  @if (llegadaCoincideConEstimacion()) {
+                    <span class="estimacion-vuelo__detalle">
+                      {{ 'adminFlights.estimateArrivalApplied' | translate:{ date: est.fechaLlegadaEstimada, time: formatearHora(est.horaLlegadaEstimada) } }}
+                    </span>
+                  } @else {
+                    <span class="estimacion-vuelo__detalle">
+                      {{ 'adminFlights.estimateArrivalSuggested' | translate:{ date: est.fechaLlegadaEstimada, time: formatearHora(est.horaLlegadaEstimada) } }}
+                    </span>
+                  }
+                } @else {
+                  <span class="estimacion-vuelo__detalle">{{ 'adminFlights.estimateNeedDeparture' | translate }}</span>
+                }
+              </div>
+              @if (est.fechaLlegadaEstimada && est.horaLlegadaEstimada && !llegadaCoincideConEstimacion()) {
+                <button type="button" class="btn-estimacion" (click)="aplicarEstimacion()">
+                  {{ 'adminFlights.estimateApplyBtn' | translate }}
+                </button>
+              }
+            </div>
+          } @else {
+            <div class="estimacion-vuelo estimacion-vuelo--aviso" role="status">
+              <span>{{ 'adminFlights.estimateUnavailable' | translate }}</span>
+            </div>
+          }
+        }
+
         <div class="form-row">
           <div class="field">
             <input id="f-fecha-llegada" class="field-input" type="date" name="fechaLlegada"
               [min]="fFechaSalida()"
               [attr.aria-invalid]="!!errores().llegada"
-              [ngModel]="fFechaLlegada()" (ngModelChange)="fFechaLlegada.set($event)" />
+              [ngModel]="fFechaLlegada()" (ngModelChange)="editarFechaLlegada($event)" />
             <label class="field-label" for="f-fecha-llegada">{{ 'adminFlights.arrivalDateShort' | translate }}</label>
           </div>
 
@@ -332,7 +374,7 @@
               <span class="campo-hora__sep" aria-hidden="true">:</span>
               <select class="field-input" name="llegadaMin"
                 [attr.aria-label]="'adminFlights.minutes' | translate"
-                [ngModel]="fLlegadaMin()" (ngModelChange)="fLlegadaMin.set($event)">
+                [ngModel]="fLlegadaMin()" (ngModelChange)="editarMinLlegada($event)">
                 <option value="" disabled>MM</option>
                 @for (m of minutosPara(fLlegadaMin()); track m) {
                   <option [value]="m">{{ m }}</option>

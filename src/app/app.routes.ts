@@ -34,6 +34,9 @@ import { MisMillas } from './pages/mis-millas/mis-millas';
 import { Reviews } from './pages/reviews/reviews';
 import { Ayuda } from './pages/ayuda/ayuda';
 import { AlertasPrecio } from './pages/alertas-precio/alertas-precio';
+import { Soporte } from './pages/soporte/soporte';
+import { SoporteStaff } from './pages/soporte-staff/soporte-staff';
+import { SoporteAdmin } from './pages/Admin/soporte-admin/soporte-admin';
 
 export const routes: Routes = [
     { path: "", component: Home },
@@ -44,6 +47,9 @@ export const routes: Routes = [
     { path: "login", component: LoginForm },
     { path: "vuelos", component: Vuelos },
     { path: "ayuda", component: Ayuda },
+    { path: "soporte", component: Soporte },
+    { path: "soporte-staff", component: SoporteStaff, canActivate: [empleadoGuard] },
+    { path: "soporteAdmin", component: SoporteAdmin, canActivate: [adminGuard] },
     { path: "adminPanel", component: AdminPanel, canActivate: [adminGuard] },
     { path: "vuelosAdmin", component: VuelosAdmin, canActivate: [adminGuard] },
     { path: "avionesAdmin", component: AvionesAdmin, canActivate: [adminGuard] },

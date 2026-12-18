@@ -1,0 +1,110 @@
+<section class="staff-page">
+  <div class="container">
+    <header class="staff-header">
+      <div>
+        <span class="staff-eyebrow">{{ 'supportStaff.eyebrow' | translate }}</span>
+        <h1 class="staff-title">{{ 'supportStaff.title' | translate }}</h1>
+        <p class="staff-subtitle">{{ 'supportStaff.subtitle' | translate }}</p>
+      </div>
+      <button type="button" class="btn btn-dark" (click)="cargar()">
+        {{ 'supportStaff.refresh' | translate }}
+      </button>
+    </header>
+
+    <div class="staff-filtros" role="tablist">
+      <button type="button" class="chip" [class.active]="filtro() === ''" (click)="cambiarFiltro('')">
+        {{ 'supportStaff.filterAll' | translate }}
+      </button>
+      <button type="button" class="chip" [class.active]="filtro() === 'ABIERTA'" (click)="cambiarFiltro('ABIERTA')">
+        {{ 'supportStaff.filterOpen' | translate }}
+      </button>
+      <button type="button" class="chip" [class.active]="filtro() === 'EN_ATENCION'" (click)="cambiarFiltro('EN_ATENCION')">
+        {{ 'supportStaff.filterInProgress' | translate }}
+      </button>
+      <button type="button" class="chip" [class.active]="filtro() === 'CERRADA'" (click)="cambiarFiltro('CERRADA')">
+        {{ 'supportStaff.filterClosed' | translate }}
+      </button>
+    </div>
+
+    <div class="staff-panel">
+      <aside class="staff-sidebar">
+        @if (cargando()) {
+          <p class="estado-texto" role="status">{{ 'common.loading' | translate }}</p>
+        } @else if (conversaciones().length === 0) {
+          <p class="estado-texto">{{ 'supportStaff.empty' | translate }}</p>
+        } @else {
+          <ul class="conv-lista">
+            @for (c of conversaciones(); track c.id) {
+              <li>
+                <button type="button" class="conv-item"
+                  [class.active]="conversacionActiva()?.id === c.id"
+                  (click)="abrir(c.id)">
+                  <span class="conv-asunto">#{{ c.id }} · {{ c.asunto }}</span>
+                  <span class="conv-user">{{ c.usuarioNombre }} ({{ c.usuarioEmail }})</span>
+                  <span class="badge-estado" [attr.data-estado]="c.estado">
+                    {{ estadoKey(c.estado) | translate }}
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </aside>
+
+      <div class="staff-main">
+        @if (error()) {
+          <p class="alerta-error" role="alert">{{ error() }}</p>
+        }
+
+        @if (conversacionActiva(); as conv) {
+          <div class="conv-header">
+            <div>
+              <h2>{{ conv.asunto }}</h2>
+              <p class="conv-sub">
+                {{ conv.usuarioNombre }} ({{ conv.usuarioEmail }})
+                @if (conv.agenteNombre) { · {{ 'support.assignedTo' | translate:{ name: conv.agenteNombre } }} }
+              </p>
+            </div>
+            <div class="conv-actions">
+              @if (conv.estado === 'ABIERTA') {
+                <button type="button" class="btn btn-dark btn-sm" (click)="tomar()">
+                  {{ 'supportStaff.takeBtn' | translate }}
+                </button>
+              }
+              <button type="button" class="btn-mini" (click)="alternarEstado()">
+                {{ (conv.estado === 'CERRADA' ? 'support.reopenConv' : 'support.closeConv') | translate }}
+              </button>
+            </div>
+          </div>
+
+          <div class="chat-mensajes">
+            @for (m of conv.mensajes; track m.id) {
+              <div class="burbuja"
+                [class.burbuja--staff]="m.tipoRemitente === 'STAFF'"
+                [class.burbuja--user]="m.tipoRemitente === 'USUARIO'"
+                [class.burbuja--sys]="m.tipoRemitente === 'SISTEMA'">
+                <span class="burbuja-meta">{{ m.remitenteNombre }} · {{ m.fechaEnvio | date:'dd/MM HH:mm' }}</span>
+                <p class="burbuja-texto">{{ m.contenido }}</p>
+              </div>
+            }
+          </div>
+
+          @if (conv.estado !== 'CERRADA') {
+            <form class="chat-form" (ngSubmit)="responder()">
+              <input type="text" class="staff-input" name="respuesta" maxlength="2000"
+                [placeholder]="'supportStaff.replyPlaceholder' | translate"
+                [ngModel]="respuesta()" (ngModelChange)="respuesta.set($event)" />
+              <button type="submit" class="btn btn-dark" [disabled]="enviando() || !respuesta().trim()">
+                {{ 'support.send' | translate }}
+              </button>
+            </form>
+          } @else {
+            <p class="estado-texto">{{ 'support.closedHint' | translate }}</p>
+          }
+        } @else {
+          <p class="estado-texto">{{ 'support.selectConversation' | translate }}</p>
+        }
+      </div>
+    </div>
+  </div>
+</section>

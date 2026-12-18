@@ -187,4 +187,37 @@ describe('AeropuertosAdmin', () => {
       tipo: 'error',
     });
   });
+
+  it('valida coordenadas opcionales y las envía cuando se completan ambas', () => {
+    component.abrirModalAlta();
+    component.formNombre.set('Aeropuerto Ushuaia');
+    component.formCodigoIata.set('USH');
+    component.formCiudad.set('Ushuaia');
+    component.formPais.set('Argentina');
+
+    component.formLatitud.set('-54.8433');
+    expect(component.errores().longitud).toBe('adminAirports.errCoordsPair');
+
+    component.formLongitud.set('200');
+    expect(component.errores().longitud).toBe('adminAirports.errLonRange');
+
+    component.formLongitud.set('-68.2958');
+    expect(component.errores().latitud).toBeUndefined();
+    expect(component.errores().longitud).toBeUndefined();
+
+    component.guardar();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/aeropuertos`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({
+      nombre: 'Aeropuerto Ushuaia',
+      codigoIata: 'USH',
+      ciudad: 'Ushuaia',
+      pais: 'Argentina',
+      latitud: -54.8433,
+      longitud: -68.2958,
+    });
+    req.flush({ id: 9, ...req.request.body });
+    httpMock.expectOne(`${environment.apiUrl}/aeropuertos`).flush(mockAeropuertos);
+  });
 });

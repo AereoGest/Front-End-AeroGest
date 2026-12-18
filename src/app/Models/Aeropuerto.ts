@@ -4,6 +4,8 @@ export interface Aeropuerto {
   codigoIata: string;
   ciudad: string;
   pais: string;
+  latitud?: number | null;
+  longitud?: number | null;
 }
 
 /** Datos que se envían al crear o modificar un aeropuerto (POST / PUT /api/aeropuertos). */
@@ -12,4 +14,6 @@ export interface AeropuertoRequest {
   codigoIata: string;
   ciudad: string;
   pais: string;
+  latitud?: number | null;
+  longitud?: number | null;
 }

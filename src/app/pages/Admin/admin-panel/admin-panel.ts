@@ -13,8 +13,9 @@ import { UsuariosAdmin } from '../usuarios-admin/usuarios-admin';
 import { VentasAdmin } from '../ventas-admin/ventas-admin';
 import { AeropuertosAdmin } from '../aeropuertos-admin/aeropuertos-admin';
 import { DescuentosAdmin } from '../descuentos-admin/descuentos-admin';
+import { SoporteAdmin } from '../soporte-admin/soporte-admin';
 
-export type SeccionAdminId = 'RESUMEN' | 'VUELOS' | 'RESERVAS' | 'PASAJES' | 'ASIGNACIONES'| 'USUARIOS' | 'VENTAS' | 'AEROPUERTOS' | 'AVIONES' | 'DESCUENTOS';
+export type SeccionAdminId = 'RESUMEN' | 'VUELOS' | 'RESERVAS' | 'PASAJES' | 'ASIGNACIONES'| 'USUARIOS' | 'VENTAS' | 'AEROPUERTOS' | 'AVIONES' | 'DESCUENTOS' | 'SOPORTE';
 
 export interface ModuloAdmin {
   id: Exclude<SeccionAdminId, 'RESUMEN'>;
@@ -27,7 +28,7 @@ export interface ModuloAdmin {
 @Component({
   selector: 'app-admin-panel',
   standalone: true,
-  imports: [CommonModule, RouterLink, TranslatePipe, VuelosAdmin, ReservasAdmin, PasajesAdmin, AsignacionesAdmin, UsuariosAdmin, VentasAdmin, AeropuertosAdmin, AvionesAdmin, DescuentosAdmin],
+  imports: [CommonModule, RouterLink, TranslatePipe, VuelosAdmin, ReservasAdmin, PasajesAdmin, AsignacionesAdmin, UsuariosAdmin, VentasAdmin, AeropuertosAdmin, AvionesAdmin, DescuentosAdmin, SoporteAdmin],
   templateUrl: './admin-panel.html',
   styleUrl: './admin-panel.css',
 })
@@ -99,6 +100,13 @@ export class AdminPanel {
       descripcionKey: 'adminPanel.discounts.desc',
       ctaKey: 'adminPanel.discounts.cta',
       rutaDirecta: '/descuentosAdmin',
+    },
+    {
+      id: 'SOPORTE',
+      tituloKey: 'adminPanel.support.title',
+      descripcionKey: 'adminPanel.support.desc',
+      ctaKey: 'adminPanel.support.cta',
+      rutaDirecta: '/soporteAdmin',
     },
   ];
 

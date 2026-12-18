@@ -24,11 +24,20 @@
     <section id="politicas" class="help-section" aria-labelledby="titulo-faq">
       <h2 id="titulo-faq" class="help-section-title">{{ 'help.faqTitle' | translate }}</h2>
       <div class="help-faq-list">
-        @for (item of preguntas; track item.preguntaKey) {
-          <details class="help-faq-item">
-            <summary>{{ item.preguntaKey | translate }}</summary>
-            <p>{{ item.respuestaKey | translate }}</p>
-          </details>
+        @if (faqsDb().length > 0) {
+          @for (item of faqsDb(); track item.id) {
+            <details class="help-faq-item">
+              <summary>{{ item.pregunta }}</summary>
+              <p>{{ item.respuesta }}</p>
+            </details>
+          }
+        } @else {
+          @for (item of preguntas; track item.preguntaKey) {
+            <details class="help-faq-item">
+              <summary>{{ item.preguntaKey | translate }}</summary>
+              <p>{{ item.respuestaKey | translate }}</p>
+            </details>
+          }
         }
       </div>
     </section>
@@ -36,6 +45,9 @@
     <section id="contacto" class="help-section help-contact-card" aria-labelledby="titulo-contacto">
       <h2 id="titulo-contacto" class="help-section-title">{{ 'help.contactTitle' | translate }}</h2>
       <p class="help-contact-desc">{{ 'help.contactDesc' | translate }}</p>
+      <div style="margin: 14px 0 18px;">
+        <a routerLink="/soporte" class="btn btn-dark">{{ 'help.openSupportCta' | translate }}</a>
+      </div>
       <div class="help-contact-grid">
         <div class="help-contact-box">
           <span class="help-contact-label">{{ 'help.emailLabel' | translate }}</span>

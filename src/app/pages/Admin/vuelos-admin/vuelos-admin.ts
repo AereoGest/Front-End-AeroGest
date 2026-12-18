@@ -5,7 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, forkJoin, of, switchMap, tap } from 'rxjs';
 import { VueloService } from '../../../services/vuelo';
-import { EstadoVuelo, ImpactoCancelacion, ValidacionVuelo, Vuelo, VueloRequest } from '../../../Models/Vuelo';
+import { EstadoVuelo, EstimacionDuracionVuelo, ImpactoCancelacion, ValidacionVuelo, Vuelo, VueloRequest } from '../../../Models/Vuelo';
 import { Aeropuerto } from '../../../Models/Aeropuerto';
 import { Avion } from '../../../Models/Avion';
 import { TranslatePipe } from '../../../pipes/translate.pipe';
@@ -114,6 +114,18 @@ export class VuelosAdmin implements OnInit {
   protected readonly validandoServidor = signal(false);
   protected readonly errorServidor = signal<string | null>(null);
   private readonly validacion$ = new Subject<{ payload: VueloRequest; vueloId?: number } | null>();
+
+  // Estimación geodésica automática de duración y llegada (SCRUM-117)
+  protected readonly estimacion = signal<EstimacionDuracionVuelo | null>(null);
+  protected readonly calculandoEstimacion = signal(false);
+  protected readonly llegadaEditadaManualmente = signal(false);
+  private readonly estimacion$ = new Subject<{
+    origenId: number;
+    destinoId: number;
+    escala: boolean;
+    fechaSalida?: string;
+    horaSalida?: string;
+  } | null>();
 
   // Filtros (se aplican en el front, sin volver a pedir al backend)
   protected readonly filtroEstado = signal<FiltroEstado>('ACTIVOS');
@@ -362,6 +374,59 @@ export class VuelosAdmin implements OnInit {
         vueloId: modo === 'EDICION' && editado ? Number(editado.id) : undefined,
       });
     });
+
+    // Estimación geodésica de duración y autocompletado de llegada (SCRUM-117).
+    this.estimacion$
+      .pipe(
+        tap((req) => {
+          this.calculandoEstimacion.set(!!req);
+          if (!req) this.estimacion.set(null);
+        }),
+        debounceTime(250),
+        switchMap((req) => {
+          if (!req) return of<EstimacionDuracionVuelo | null>(null);
+          return this.vueloService
+            .estimarDuracion(req.origenId, req.destinoId, req.escala, req.fechaSalida, req.horaSalida)
+            .pipe(catchError(() => of<EstimacionDuracionVuelo | null>(null)));
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((res) => {
+        this.calculandoEstimacion.set(false);
+        this.estimacion.set(res);
+        if (
+          res?.estimable &&
+          res.fechaLlegadaEstimada &&
+          res.horaLlegadaEstimada &&
+          !this.llegadaEditadaManualmente()
+        ) {
+          this.aplicarLlegadaDesdeEstimacion(res);
+        }
+      });
+
+    effect(() => {
+      const modo = this.modoFormulario();
+      const origenId = this.fOrigenId();
+      const destinoId = this.fDestinoId();
+      const escala = this.fEscala();
+      const fechaSalida = this.fFechaSalida();
+      const horaSalida = this.horaSalida();
+      const origen = this.aeropuertoPorId(origenId);
+      const destino = this.aeropuertoPorId(destinoId);
+
+      if (!modo || !origenId || !destinoId || origenId === destinoId || (origen && destino && this.mismaCiudad(origen, destino))) {
+        this.estimacion$.next(null);
+        return;
+      }
+
+      this.estimacion$.next({
+        origenId: Number(origenId),
+        destinoId: Number(destinoId),
+        escala,
+        fechaSalida: fechaSalida || undefined,
+        horaSalida: horaSalida || undefined,
+      });
+    });
   }
 
   ngOnInit(): void {
@@ -534,6 +599,10 @@ export class VuelosAdmin implements OnInit {
     this.fEscala.set(!!vuelo?.escala);
     this.fEstado.set(vuelo?.estado ?? 'PROGRAMADO');
     this.impactoCancelacion.set(null);
+    this.estimacion.set(null);
+    this.calculandoEstimacion.set(false);
+    // En edición respetamos la llegada ya guardada hasta que el admin aplique la estimación.
+    this.llegadaEditadaManualmente.set(!!vuelo);
   }
 
   protected cerrarFormulario(): void {
@@ -543,14 +612,50 @@ export class VuelosAdmin implements OnInit {
       this.vueloEditado.set(null);
       this.formularioError.set(null);
       this.errorServidor.set(null);
+      this.estimacion.set(null);
     });
   }
 
   /** Al elegir la hora sin minutos, se completa con :00 para no obligar a dos clics. */
   protected elegirHora(campo: 'salida' | 'llegada', hora: string): void {
+    if (campo === 'llegada') this.llegadaEditadaManualmente.set(true);
     const [h, m] = campo === 'salida' ? [this.fSalidaHora, this.fSalidaMin] : [this.fLlegadaHora, this.fLlegadaMin];
     h.set(hora);
     if (hora && !m()) m.set('00');
+  }
+
+  protected editarFechaLlegada(fecha: string): void {
+    this.llegadaEditadaManualmente.set(true);
+    this.fFechaLlegada.set(fecha);
+  }
+
+  protected editarMinLlegada(min: string): void {
+    this.llegadaEditadaManualmente.set(true);
+    this.fLlegadaMin.set(min);
+  }
+
+  protected aplicarEstimacion(): void {
+    const est = this.estimacion();
+    if (!est?.estimable || !est.fechaLlegadaEstimada || !est.horaLlegadaEstimada) return;
+    this.llegadaEditadaManualmente.set(false);
+    this.aplicarLlegadaDesdeEstimacion(est);
+  }
+
+  private aplicarLlegadaDesdeEstimacion(est: EstimacionDuracionVuelo): void {
+    if (!est.fechaLlegadaEstimada || !est.horaLlegadaEstimada) return;
+    const [lh, lm] = this.partesHora(est.horaLlegadaEstimada);
+    this.fFechaLlegada.set(est.fechaLlegadaEstimada);
+    this.fLlegadaHora.set(lh);
+    this.fLlegadaMin.set(lm);
+  }
+
+  protected llegadaCoincideConEstimacion(): boolean {
+    const est = this.estimacion();
+    if (!est?.estimable || !est.fechaLlegadaEstimada || !est.horaLlegadaEstimada) return false;
+    return (
+      this.fFechaLlegada() === est.fechaLlegadaEstimada &&
+      this.horaLlegada() === this.formatearHora(est.horaLlegadaEstimada)
+    );
   }
 
   /** Minutos cada 5; si el vuelo editado tiene otro minuto, se agrega para no perderlo. */

@@ -7,4 +7,5 @@ export interface Review{
     fecha: string;
     destinoId: number;
     destino: string;
+    moderada: boolean;
 }

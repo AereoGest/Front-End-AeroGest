@@ -189,6 +189,27 @@
                                         <span>{{ 'nav.counterCheckin' | translate }}</span>
                                     </a>
                                 </li>
+
+                                <!-- BANDEJA SOPORTE STAFF (SCRUM-67) -->
+                                <li role="none">
+                                    <a
+                                        id="soporte-staff"
+                                        class="dropdown-item"
+                                        role="menuitem"
+                                        [routerLink]="['/soporte-staff']"
+                                        routerLinkActive="is-active"
+                                        (click)="cerrarMenu()">
+
+                                        <svg class="dropdown-icon" viewBox="0 0 24 24"
+                                            fill="none" stroke="currentColor"
+                                            stroke-width="2" stroke-linecap="round"
+                                            stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                                        </svg>
+
+                                        <span>{{ 'nav.staffSupport' | translate }}</span>
+                                    </a>
+                                </li>
                             }
 
                             <!-- PERFIL -->
@@ -341,6 +362,29 @@
                                     </svg>
 
                                     <span>{{ 'miles.title' | translate }}</span>
+                                </a>
+                            </li>
+
+                            <!-- SOPORTE AUTOMÁTICO Y HUMANO (SCRUM-67) -->
+                            <li role="none">
+                                <a
+                                    id="soporte-usuario"
+                                    class="dropdown-item"
+                                    role="menuitem"
+                                    [routerLink]="['/soporte']"
+                                    routerLinkActive="is-active"
+                                    (click)="cerrarMenu()">
+
+                                    <svg class="dropdown-icon" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                                    </svg>
+
+                                    <span>{{ 'nav.support' | translate }}</span>
                                 </a>
                             </li>
 
