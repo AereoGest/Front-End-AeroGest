@@ -97,18 +97,22 @@
                   @if ($index === 1) {
                     <div class="seat-aisle"></div>
                   }
-                  @for (asiento of lado; track asiento.id) {
-                    <button
-                      type="button"
-                      class="seat"
-                      [class.first-class]="seccion.zona === 'first-class'"
-                      [class.taken]="asiento.ocupado"
-                      [class.selected]="estaSeleccionado(asiento.id)"
-                      [disabled]="asiento.ocupado"
-                      [title]="tooltipAsiento(asiento)"
-                      (click)="toggleSeat(asiento)">
-                      {{ asiento.ocupado ? '' : asiento.id }}
-                    </button>
+                  @for (asiento of lado; track $index) {
+                    @if (asiento) {
+                      <button
+                        type="button"
+                        class="seat"
+                        [class.first-class]="seccion.zona === 'first-class'"
+                        [class.taken]="asiento.ocupado"
+                        [class.selected]="estaSeleccionado(asiento.id)"
+                        [disabled]="asiento.ocupado"
+                        [title]="tooltipAsiento(asiento)"
+                        (click)="toggleSeat(asiento)">
+                        {{ asiento.ocupado ? '' : asiento.id }}
+                      </button>
+                    } @else {
+                      <span class="seat seat-empty" aria-hidden="true"></span>
+                    }
                   }
                 }
               </div>

@@ -1315,6 +1315,7 @@ export const es = {
   'reviews.errorAlready': 'Ya dejaste una review para este destino.',
   'reviews.errorNotTraveled': 'Solo podés opinar de destinos a los que ya viajaste.',
   'reviews.errorGeneric': 'No se pudo publicar la review. Probá de nuevo.',
+  'adminPlanes.errorPassengersEven': 'La capacidad debe ser un número par, mínimo 4.',
 };
 
 export type TranslationKey = keyof typeof es;

@@ -209,6 +209,11 @@
   box-shadow: none;
 }
 
+.seat-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* ── Resumen de selección ── */
 .seat-summary-card {
   order: 2;
