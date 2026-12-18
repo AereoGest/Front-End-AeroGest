@@ -96,7 +96,7 @@
       </section>
     }
 
-    <!-- 2. Chat automático con IA (OpenAI + info pública de la aerolínea) -->
+    <!-- 2. Chat automático con IA (OpenRouter + info pública de la aerolínea) -->
     @if (tabActiva() === 'ia') {
       <section class="soporte-panel chat-ia-panel">
         <div class="ia-quick-prompts">
@@ -116,7 +116,7 @@
             <div class="burbuja" [class.burbuja--user]="msg.rol === 'user'" [class.burbuja--bot]="msg.rol === 'assistant'">
               @if (msg.proveedor) {
                 <span class="burbuja-meta">
-                  {{ (msg.proveedor === 'OPENAI' ? 'support.aiBadgeOpenAi' : 'support.aiBadgeLocal') | translate }}
+                  {{ (msg.proveedor === 'OPENROUTER' ? 'support.aiBadgeOpenRouter' : 'support.aiBadgeLocal') | translate }}
                 </span>
               }
               <p class="burbuja-texto">{{ msg.contenido }}</p>

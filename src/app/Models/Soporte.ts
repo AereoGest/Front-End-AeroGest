@@ -74,7 +74,7 @@ export interface TurnoHistorialIa {
 
 export interface SoporteIaChatResponse {
   respuesta: string;
-  proveedor: 'OPENAI' | 'ASISTENTE_LOCAL' | string;
+  proveedor: 'OPENROUTER' | 'ASISTENTE_LOCAL' | string;
   sugerirSoporteHumano: boolean;
   sugerencias: string[];
 }

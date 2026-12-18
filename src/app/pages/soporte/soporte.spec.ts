@@ -68,7 +68,7 @@ describe('Soporte', () => {
     expect(req.request.body.mensaje).toBe('¿Qué vuelos hay?');
     req.flush({
       respuesta: 'Hay vuelos disponibles a Bariloche.',
-      proveedor: 'OPENAI',
+      proveedor: 'OPENROUTER',
       sugerirSoporteHumano: false,
       sugerencias: [],
     });

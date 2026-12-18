@@ -62,7 +62,7 @@ export class Soporte implements OnInit, OnDestroy {
     });
   });
 
-  // ── Asistente IA (OpenAI + contexto público) ──
+  // ── Asistente IA (OpenRouter + contexto público) ──
   protected readonly mensajesIa = signal<MensajeChatIaUi[]>([]);
   protected readonly inputIa = signal('');
   protected readonly enviandoIa = signal(false);
