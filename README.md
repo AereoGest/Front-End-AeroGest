@@ -42,7 +42,7 @@ El sistema se encuentra desplegado y operativo en ambiente de producción:
 | **Franco Rodriguez** | Desarrollador Full-Stack |
 | **Celeste Souto** | Desarrolladora Full-Stack |
 
-* **Docente titular:** Prof. Rodrigo Soto (Programación III)
+* **Docente titular:** Prof. Lucrecia Bazán (Programación IV)
 * **Cátedra de articulación:** Gestión de Desarrollo de Software
 * **Entrega final:** 22 de diciembre de 2026
 
