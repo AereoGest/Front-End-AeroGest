@@ -1,30 +1,33 @@
 # ✈️ AeroGest
 
-> **Plataforma Integral de Gestión y Comercialización de Operaciones Aéreas**  
-> **Universidad Tecnológica Nacional (UTN) · Facultad Regional Mar del Plata (FRMDP)**  
-> **Tecnicatura Universitaria en Programación**  
+> **Plataforma Integral de Gestión y Comercialización de Operaciones Aéreas**
+> **Universidad Tecnológica Nacional (UTN) · Facultad Regional Mar del Plata (FRMDP)**
+> **Tecnicatura Universitaria en Programación**
 > *Articulación de cátedras: Programación IV & Gestión de Desarrollo de Software* (Ciclo 2026)
 
 ---
 
 [![Java](https://img.shields.io/badge/Java-21-orange.svg?style=flat&logo=openjdk)](https://openjdk.org/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.1-brightgreen.svg?style=flat&logo=springboot)](https://spring.io/projects/spring-boot)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.6-brightgreen.svg?style=flat&logo=springboot)](https://spring.io/projects/spring-boot)
 [![Angular](https://img.shields.io/badge/Angular-22-red.svg?style=flat&logo=angular)](https://angular.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg?style=flat&logo=typescript)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-blue.svg?style=flat&logo=typescript)](https://www.typescriptlang.org/)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-informational.svg?style=flat&logo=mysql)](https://www.mysql.com/)
 [![Redis](https://img.shields.io/badge/Redis-Cache-critical.svg?style=flat&logo=redis)](https://redis.io/)
 [![Mercado Pago](https://img.shields.io/badge/Payments-Mercado%20Pago-blue.svg?style=flat&logo=mercadopago)](https://www.mercadopago.com.ar/developers)
+[![Cloudinary](https://img.shields.io/badge/Images-Cloudinary-3448C5.svg?style=flat&logo=cloudinary)](https://cloudinary.com/)
+[![OpenRouter](https://img.shields.io/badge/AI-OpenRouter-black.svg?style=flat)](https://openrouter.ai/)
 [![JWT](https://img.shields.io/badge/Security-JWT%20%2B%202FA-black.svg?style=flat&logo=jsonwebtokens)](https://jwt.io/)
 
 ---
 
 ## 🌐 Acceso a la Plataforma y Repositorios
 
-El sistema se encuentra completamente desplegado y operativo en ambiente de producción:
+El sistema se encuentra desplegado y operativo en ambiente de producción:
 
 * 🌍 **Sitio Web en Producción:** **[https://aereogest.duckdns.org](https://aereogest.duckdns.org)**
 * ⚙️ **Repositorio Backend:** **[GitHub - TrabajoProgra3-Backend](https://github.com/AereoGest/TrabajoProgra3-Backend)**
 * 🎨 **Repositorio Frontend:** **[GitHub - Front-End-AeroGest](https://github.com/AereoGest/Front-End-AeroGest)**
+* 📘 **Manuales de usuario (pasajero, empleado y administrador):** **[Ver manuales](https://docs.google.com/document/d/1_gq6USz9wMPYnOp-To2tdq1jr0MLfwnFDnrjSy87AbQ/edit?usp=sharing)**
 
 > **Acceso Inmediato:** No requiere instalación de software local. Es accesible desde cualquier navegador moderno de escritorio o dispositivo móvil (diseño responsive).
 
@@ -39,21 +42,21 @@ El sistema se encuentra completamente desplegado y operativo en ambiente de prod
 | **Franco Rodriguez** | Desarrollador Full-Stack |
 | **Celeste Souto** | Desarrolladora Full-Stack |
 
-* **Docente titular:** Prof. Lucrecia Bazán (Programación IV)  
-* **Cátedra de articulación:** Gestión de Desarrollo de Software  
-* **Fecha de defensa:** Noviembre de 2026
+* **Docente titular:** Prof. Rodrigo Soto (Programación III)
+* **Cátedra de articulación:** Gestión de Desarrollo de Software
+* **Entrega final:** 22 de diciembre de 2026
 
 ---
 
 ## 🔑 Cuentas de Acceso de Prueba
 
-El sistema cuenta con usuarios precargados en la base de datos para verificar cada uno de los roles y niveles de autorización:
+El sistema cuenta con usuarios precargados para verificar cada uno de los roles y niveles de autorización:
 
 | Rol | Correo Electrónico | Contraseña | Permisos y Alcance |
 |---|---|---|---|
-| 🛡️ **Administrador** | `admin@gmail.com` | `admin123` | Control total del sistema: vuelos, aviones, aeropuertos, reservas, pasajes, asignaciones, usuarios y métricas de ventas. |
-| 🧑‍✈️ **Empleado** | `empleado@gmail.com` | `empleado123` | Consulta operativa de vuelos asignados (tripulación / personal de tierra) y check-in de pasajeros. |
-| 🧳 **Cliente (Pasajero)** | `cliente@gmail.com` | `cliente123` | Búsqueda, reserva, selección de asientos, contratación de equipaje/asistencia, pago online y check-in. |
+| 🛡️ **Administrador** | `aerogest.oficial@gmail.com` | `Aero123*` | Control total del sistema: vuelos, aviones, aeropuertos, reservas, pasajes, asignaciones, usuarios, descuentos, soporte y métricas de ventas. |
+| 🧑‍✈️ **Empleado** | `valentinanavarro966@gmail.com` | `Valen123*` | Vuelos asignados (tripulación / personal de tierra), check-in de mostrador y atención de consultas de soporte. |
+| 🧳 **Cliente (Pasajero)** | `navarrovlt06@gmail.com` | `Pepino123*` | Búsqueda, reserva, selección de asientos, equipaje y asistencia, pago online, check-in, millas, alertas de precio, reseñas y soporte. |
 
 ---
 
@@ -64,11 +67,13 @@ Las aerolíneas medianas y pequeñas que comercializan pasajes mediante canales 
 
 ### La Solución: AeroGest
 **AeroGest** centraliza el ciclo de vida completo de la comercialización y administración de vuelos comerciales:
-1. **Canal de venta ágil y guiado:** Reserva de vuelos, mapa interactivo de asientos en tiempo real diferenciado por clase (Primera Clase, Clase Ejecutiva, Clase Económica), selección de equipaje y asistencia médica al viajero.
-2. **Pasarela de pago segura:** Integración directa con **Mercado Pago** que verifica transacciones en el backend evitando inconsistencias o fraudes de montos.
-3. **Seguridad y Confianza:** Autenticación robusta basada en **JWT**, verificación de correo electrónico obligatoria previa a la compra, y **Autenticación en Dos Factores (2FA)** vía código de un solo uso (OTP) enviado por correo electrónico.
-4. **Experiencia de Usuario Personalizada:** Soporte bilingüe completo (**Español / Inglés**) con sincronización de mensajes de error del backend, selector de tonalidad (**Dark Mode / Light Mode**) y panel de configuración de usuario.
-5. **Panel de Gestión Operativa Integral:** Herramientas administrativas avanzadas con baja lógica, asignación de tripulación a vuelos, control de reservas y visualización de reportes comerciales.
+1. **Canal de venta ágil y guiado:** Reserva de vuelos, mapa interactivo de asientos por clase (Primera Clase, Clase Ejecutiva, Clase Económica), selección de equipaje y asistencia al viajero. El carrito admite varios vuelos.
+2. **Pasarela de pago segura:** Integración con **Mercado Pago**; el servidor recalcula y verifica los montos para evitar inconsistencias o fraudes.
+3. **Seguridad y Confianza:** Autenticación basada en **JWT**, verificación de correo previa a la compra y **Autenticación en Dos Factores (2FA)** por código enviado por correo o por aplicación autenticadora (TOTP).
+4. **Fidelización:** **Programa de millas** (acumulación, canje como descuento al pagar y devolución al cancelar), **descuentos sobre vuelos** y **alertas de precio**.
+5. **Comunidad y soporte:** **Reseñas de destinos con fotos** (almacenadas en Cloudinary) y un **centro de soporte** con preguntas frecuentes, chat con atención humana y **asistente virtual con IA** (OpenRouter).
+6. **Experiencia de Usuario Personalizada:** Soporte bilingüe completo (**Español / Inglés**), modo **oscuro / claro** y panel de configuración.
+7. **Panel de Gestión Operativa Integral:** Herramientas administrativas con baja lógica, asignación de personal a vuelos, control de reservas y reportes de ventas.
 
 ---
 
@@ -87,38 +92,46 @@ Las aerolíneas medianas y pequeñas que comercializan pasajes mediante canales 
      │  🧳 Módulo Pasajeros  │      │  🧑‍✈️ Módulo Empleados │      │ 🛡️ Módulo Administrador│
      ├───────────────────────┤      ├───────────────────────┤      ├───────────────────────┤
      │ • Búsqueda & Filtros  │      │ • Vuelos asignados    │      │ • ABM Vuelos & Aviones│
-     │ • Mapa de Asientos    │      │ • Check-in operativo  │      │ • ABM Aeropuertos     │
-     │ • Carrito & Checkout  │      │ • Mi Perfil           │      │ • Gestión de Reservas │
-     │ • Mercado Pago        │      │ • Configuración       │      │ • Asignación Personal │
-     │ • Mis Reservas        │      └───────────────────────┘      │ • Gestión de Usuarios │
-     │ • Check-in Online     │                                     │ • Reportes de Ventas  │
-     │ • Favoritos           │                                     └───────────────────────┘
+     │ • Mapa de Asientos    │      │ • Check-in mostrador  │      │ • ABM Aeropuertos     │
+     │ • Carrito & Checkout  │      │ • Bandeja de soporte  │      │ • Reservas y Pasajes  │
+     │ • Mercado Pago        │      │ • Mi Perfil           │      │ • Asignación Personal │
+     │ • Mis Reservas        │      │ • Configuración       │      │ • Usuarios y Roles    │
+     │ • Check-in Online     │      └───────────────────────┘      │ • Descuentos          │
+     │ • Favoritos y Alertas │                                     │ • Soporte y FAQ       │
+     │ • Millas y Reseñas    │                                     │ • Reportes de Ventas  │
+     │ • Soporte con IA      │                                     └───────────────────────┘
      │ • Settings (2FA/i18n) │
      └───────────────────────┘
 ```
 
 ### 1. 🧳 Módulo Pasajeros (Clientes)
-* **Búsqueda y filtrado de vuelos:** Búsqueda dinámica por origen, destino, rango de fechas, ciudades y códigos de aeropuerto IATA.
-* **Selección interactiva de asientos:** Mapa visual del fuselaje del avión segmentado por clases con tarifación en tiempo real y bloqueo de asientos ocupados.
-* **Servicios adicionales:** Contratación personalizada de equipaje (mano, cabina, bodega) y planes de asistencia al viajero.
-* **Carrito y Checkout guiado:** Resumen de compra, carga de datos de pasajeros y facturación, con integración fluida a Mercado Pago.
-* **Autogestión de Reservas:** Consulta de estado, cancelación automática con reembolso habilitado si se realiza con más de 24 horas de antelación al vuelo.
-* **Check-in Online:** Confirmación de pasajeros y generación de tarjeta de embarque digital.
-* **Favoritos:** Marcado rápido de vuelos de interés.
-* **Panel de Configuración:** Gestión de perfil, idioma (Español / English), modo visual (Oscuro / Claro) y activación de 2FA.
+* **Búsqueda y filtrado de vuelos:** Por origen, destino, rango de fechas, ciudades y códigos IATA; orden por precio.
+* **Selección interactiva de asientos:** Mapa del fuselaje por clases con bloqueo de asientos ocupados.
+* **Servicios adicionales:** Equipaje (mano, cabina, bodega) y planes de asistencia al viajero.
+* **Carrito y Checkout guiado:** Varios vuelos en un mismo carrito, carga de datos de pasajeros y facturación, descuentos vigentes y canje de millas, con pago por Mercado Pago.
+* **Autogestión de Reservas:** Historial, filtros, cancelación con reembolso según la anticipación al vuelo (30 días o más: 100 %; 20 a 29 días: 50 %; 11 a 19 días: 15 %; 10 días o menos: sin reembolso).
+* **Check-in Online:** Disponible para reservas confirmadas (pagas) de vuelos que todavía no partieron; genera la tarjeta de embarque digital.
+* **Favoritos y alertas de precio:** Seguimiento de vuelos de interés y aviso por correo cuando el precio baja hasta el valor objetivo.
+* **Programa de millas:** Consulta de saldo, acumulación al pagar, canje como descuento al pagar y devolución al cancelar.
+* **Reseñas con fotos:** Opiniones sobre destinos viajados, con filtros y fotos.
+* **Soporte:** Preguntas frecuentes, asistente virtual con IA y chat con atención humana.
+* **Panel de Configuración:** Perfil, idioma (Español / English), modo visual (Oscuro / Claro) y 2FA (correo o TOTP).
 
 ### 2. 🧑‍✈️ Módulo Empleados (Tripulación y Personal de Tierra)
-* **Cronograma de asignaciones:** Consulta de vuelos asignados con información de aeronave, horarios de salida/arribo y aeropuertos involucrados.
-* **Check-in Operativo:** Habilitación de check-in para pasajeros en mostradores de aeropuerto.
+* **Cronograma de asignaciones:** Vuelos asignados con aeronave, horarios y aeropuertos involucrados.
+* **Check-in de mostrador:** Check-in de pasajeros, incluso de terceros, validando código de reserva y documento.
+* **Bandeja de soporte:** Toma y respuesta de las conversaciones de soporte de los clientes.
 
 ### 3. 🛡️ Módulo Administradores
-* **Gestión de Vuelos:** Creación, edición, reprogramación y baja lógica de vuelos comerciales.
-* **Gestión de Flota:** ABM de aeronaves, distribución de filas y capacidades por clase.
-* **Gestión de Aeropuertos:** Administración del catálogo de destinos nacionales e internacionales con coordenadas y códigos IATA.
-* **Gestión de Reservas y Pasajes:** Supervisión de todas las reservas de la aerolínea, modificación de estados y reasignación de pasajes.
-* **Asignación Operativa:** Asignación de tripulantes de cabina y pilotos a cada vuelo programado.
-* **Administración de Usuarios:** Gestión centralizada de roles (Cliente, Empleado, Administrador) y auditoría de cuentas.
-* **Ventas y Finanzas:** Visualización del historial de transacciones, recaudación diaria y balance operativo.
+* **Gestión de Vuelos:** Alta, edición, reprogramación, cancelación y baja lógica. La duración y la llegada se estiman automáticamente, y se valida la capacidad de carga del avión.
+* **Gestión de Flota:** ABM de aeronaves, filas y capacidades por clase.
+* **Gestión de Aeropuertos:** Catálogo con códigos IATA y coordenadas autocompletadas.
+* **Reservas y Pasajes:** Supervisión de todas las reservas (con calendario de fechas), modificación y reasignación de pasajes.
+* **Asignación Operativa:** Asignación de personal a cada vuelo programado.
+* **Usuarios:** Gestión de roles (Cliente, Empleado, Administrador).
+* **Descuentos:** Descuentos porcentuales sobre vuelos específicos y descuento de personal.
+* **Soporte:** ABM de preguntas frecuentes y de la base de conocimiento del asistente con IA; moderación de reseñas.
+* **Ventas y Finanzas:** Historial de transacciones y ventas diarias.
 
 ---
 
@@ -146,28 +159,29 @@ El sistema sigue una arquitectura desacoplada basada en el **Modelo C4**:
                                    ▼
 ┌────────────────────────────────────────────────────────────────────────┐
 │                         BACKEND (API Container)                        │
-│   • Framework: Java 21 + Spring Boot 3                                 │
-│   • Seguridad: Spring Security + Stateless JWT + 2FA OTP               │
-│   • Lógica de Negocio: 15+ Servicios especializados                   │
+│   • Framework: Java 21 + Spring Boot 4                                 │
+│   • Seguridad: Spring Security + Stateless JWT + 2FA (correo / TOTP)   │
+│   • Lógica de Negocio: 40+ servicios especializados                    │
 │   • Persistencia: Spring Data JPA + Hibernate                          │
-└──────────────┬───────────────────┬──────────────────┬──────────────────┘
-               │                   │                  │
-               ▼                   ▼                  ▼
-    ┌──────────────────────┐┌──────────────┐┌──────────────────────┐
-    │  BASE DE DATOS (SQL) ││ CACHE MEMORY ││ SERVICIOS EXTERNOS   │
-    │  MySQL 8.0           ││ Redis        ││ • Mercado Pago API   │
-    │  Persistencia ACID   ││ Consultas    ││ • Gmail SMTP (2FA,   │
-    │  Relacional          ││ rápidas      ││   verificación y     │
-    └──────────────────────┘└──────────────┘│   notificaciones)    │
-                                            └──────────────────────┘
+└───────┬───────────────┬──────────────────┬──────────────────┬──────────┘
+        │               │                  │                  │
+        ▼               ▼                  ▼                  ▼
+┌──────────────┐ ┌──────────────┐ ┌────────────────┐ ┌──────────────────────┐
+│ BASE DE DATOS│ │ CACHE MEMORY │ │  ALMACÉN DE    │ │ SERVICIOS EXTERNOS   │
+│ MySQL 8.0    │ │ Redis        │ │  IMÁGENES      │ │ • Mercado Pago API   │
+│ Relacional   │ │ Consultas    │ │  Cloudinary    │ │ • Gmail SMTP         │
+│              │ │ rápidas      │ │  (reseñas)     │ │ • OpenRouter (IA)    │
+└──────────────┘ └──────────────┘ └────────────────┘ └──────────────────────┘
 ```
 
+Las decisiones de arquitectura están registradas en los ADR del dossier: **ADR 001** (Redis), **ADR 002** (Cloudinary) y **ADR 003** (asistente con IA mediante OpenRouter).
+
 ### Tecnologías Principales
-* **Frontend:** Angular 22, TypeScript 5, RxJS, Signals, HTML5, CSS3.
-* **Backend:** Java 21, Spring Boot 3, Spring Data JPA, Spring Security, Lombok.
-* **Seguridad y Criptografía:** JWT (JSON Web Tokens), BCrypt Password Encoder, 2FA OTP.
-* **Almacenamiento:** MySQL 8 (Datos transaccionales), Redis (Caché de alta velocidad).
-* **Integraciones:** Mercado Pago SDK (Checkout Pro y API REST), JavaMailSender / Gmail API (SMTP TLS 587).
+* **Frontend:** Angular 22, TypeScript 6, RxJS, Signals, HTML5, CSS3.
+* **Backend:** Java 21, Spring Boot 4.0.6, Spring Data JPA, Spring Security, Lombok.
+* **Seguridad y Criptografía:** JWT, BCrypt, 2FA por código de correo y por autenticador móvil (TOTP).
+* **Almacenamiento:** MySQL 8 (datos transaccionales), Redis (caché), Cloudinary (imágenes).
+* **Integraciones:** Mercado Pago (Checkout Pro y API REST), JavaMailSender con el SMTP de Gmail (TLS 587), OpenRouter (modelo de lenguaje del asistente).
 * **Infraestructura:** DuckDNS, Nginx Reverse Proxy, Docker, Linux VM.
 
 ---
@@ -179,176 +193,98 @@ El sistema sigue una arquitectura desacoplada basada en el **Modelo C4**:
 src/
 ├── app/
 │   ├── components/                # Componentes comunes (Navbar, Footer, Modales)
-│   ├── guards/                    # authGuard, roleGuard, adminGuard
+│   ├── guards/                    # authGuard, empleadoGuard, adminGuard, checkoutPagoGuard
 │   ├── interceptors/              # authInterceptor (adjunta JWT, traduce errores)
-│   ├── models/                    # Interfaces TypeScript (Vuelo, Reserva, Usuario, etc.)
-│   ├── pages/                     # Vistas principales (Rutas)
-│   │   ├── admin-panel/           # Panel de control de administración
-│   │   ├── aeropuertos-admin/      # ABM de aeropuertos
-│   │   ├── aviones-admin/          # ABM de aviones y asientos
-│   │   ├── asignacion-admin/       # Asignación de empleados a vuelos
-│   │   ├── reservas-admin/         # Gestión global de reservas
-│   │   ├── vuelos-admin/           # ABM de vuelos
-│   │   ├── usuarios-admin/         # Gestión de roles de usuario
-│   │   ├── ventas-admin/           # Reportes de facturación y ventas
-│   │   ├── asientos/               # Selección interactiva de asientos
-│   │   ├── carrito/                # Carrito de compras
-│   │   ├── checkout/               # Carga de pasajeros y cobro
-│   │   ├── checkin/                # Check-in online
-│   │   ├── compras/                # Confirmación y voucher de compra
-│   │   ├── empleados/              # Panel de asignaciones operativas
-│   │   ├── favoritos/              # Listado de vuelos favoritos
-│   │   ├── login/ & register/      # Autenticación y 2FA
-│   │   ├── mis-reservas/           # Historial y cancelación de reservas
-│   │   ├── perfil/                 # Datos personales
-│   │   ├── settings/               # Idioma, tema visual y seguridad 2FA
-│   │   └── vuelos/                 # Catálogo y buscador de vuelos
+│   ├── models/                    # Interfaces TypeScript
+│   ├── pages/                     # Vistas principales (rutas)
+│   │   ├── Admin/                 # Paneles de administración (vuelos, aviones, aeropuertos,
+│   │   │                          #   reservas, pasajes, asignaciones, usuarios, ventas,
+│   │   │                          #   descuentos, soporte)
+│   │   ├── alertas-precio/        # Alertas de precio del usuario
+│   │   ├── asientos/              # Selección interactiva de asientos
+│   │   ├── ayuda/                 # Centro de ayuda y contacto
+│   │   ├── carrito/               # Carrito de compras
+│   │   ├── check-in-online/       # Check-in del pasajero
+│   │   ├── check-in-mostrador/    # Check-in de empleados
+│   │   ├── favoritos/             # Vuelos favoritos
+│   │   ├── historialReservas/     # Mis reservas, filtros y cancelación
+│   │   ├── home/ vuelos/          # Inicio y buscador de vuelos
+│   │   ├── login-form/ registration-form/ forgot-password/ reset-password/ verify/
+│   │   ├── mis-asignaciones/      # Vuelos asignados al empleado
+│   │   ├── mis-millas/            # Saldo y movimientos de millas
+│   │   ├── pago/ reserva/         # Checkout: pasajeros, facturación y pago
+│   │   ├── reviews/               # Reseñas de destinos con fotos
+│   │   ├── settings/              # Idioma, tema visual y 2FA
+│   │   ├── soporte/ soporte-staff/ # Soporte del usuario y bandeja del personal
+│   │   └── verPerfil/             # Datos personales
 │   ├── pipes/                     # translate.pipe.ts (i18n dinámico)
-│   └── services/                  # Servicios de comunicación con API REST
-│       ├── auth.service.ts
-│       ├── backend-messages.ts    # Mapeo y traducción de errores del backend
-│       ├── i18n.service.ts        # Diccionarios ES/EN y señales reactivas
-│       ├── theme.service.ts       # Control de modo oscuro y claro
-│       └── [vuelos, reservas, mercadopago, etc.].service.ts
+│   └── services/                  # Comunicación con la API REST, i18n y tema
 └── environments/                  # Variables de entorno (local / producción)
 ```
 
 ### ⚙️ Backend (`TrabajoProgra3-Backend`)
 ```
 src/main/java/
-└── com/aerolinea/
-    ├── auth/                      # AuthService, AuthController, DTOs de login/registro
-    ├── config/                    # SecurityConfig, CorsConfig, JwtConfig, RedisConfig
+└── com/example/aereopuerto/
+    ├── auth/                      # AuthService, AuthController, UserService, JwtService, TotpService
+    ├── config/                    # SecurityConfig, JwtAuthenticationFilter, RedisConfig, CloudinaryCongfig
     ├── controller/                # Controladores REST (@RestController)
-    │   ├── AdminUserController.java
-    │   ├── AeropuertoController.java
-    │   ├── AsignacionController.java
-    │   ├── AsientoController.java
-    │   ├── AvionController.java
-    │   ├── CarritoController.java
-    │   ├── CompraController.java
-    │   ├── FacturaController.java
-    │   ├── FavoritoController.java
-    │   ├── MercadoPagoController.java
-    │   ├── PasajeController.java
-    │   ├── PersonaController.java
-    │   ├── ReservaController.java
-    │   └── VueloController.java
-    ├── dto/                       # Data Transfer Objects para requests y responses
-    ├── exceptions/                # GlobalExceptions (@ControllerAdvice) y ApiError
+    ├── dto/                       # Data Transfer Objects de request y response
+    ├── Exceptions/                # GlobalExceptions (@ControllerAdvice) y ApiError
     ├── model/                     # Entidades JPA (@Entity)
-    │   ├── Asiento.java, Avion.java, Vuelo.java, Reserva.java, Pasaje.java,
-    │   ├── Usuario.java, Persona.java, Factura.java, Asignacion.java, etc.
     ├── repository/                # Interfaces Spring Data JPA
-    ├── service/                   # Interfaces e implementaciones de negocio
+    ├── Specifications/            # Filtros dinámicos
+    ├── service/                   # Lógica de negocio, notificadores, imágenes, soporte e IA
     └── AerolineaApplication.java  # Clase principal Spring Boot
 ```
 
 ---
 
-## 🔌 Catálogo de Endpoints de la API REST
+## 🧭 Rutas y Protección de Acceso del Frontend
 
-### 1. Autenticación y Cuentas (`/api/auth`)
-| Método | Endpoint | Descripción | Acceso |
-|---|---|---|---|
-| `POST` | `/api/auth/register` | Registro de nuevos clientes | Público |
-| `POST` | `/api/auth/login` | Inicio de sesión con emisión de JWT | Público |
-| `POST` | `/api/auth/verify-2fa` | Verificación de código OTP 2FA | Público |
-| `POST` | `/api/auth/toggle-2fa` | Activar o desactivar 2FA en cuenta | Autenticado |
-| `GET` | `/api/auth/verify` | Validación de cuenta por enlace de email | Público |
-| `POST` | `/api/auth/forgot-password` | Envío de código para restablecer clave | Público |
-| `POST` | `/api/auth/reset-password` | Restablecimiento de contraseña con token | Público |
-| `GET` | `/api/auth/perfil` | Obtener datos del usuario autenticado | Autenticado |
-| `PUT` | `/api/auth/perfil` | Actualizar datos del usuario | Autenticado |
-| `POST` | `/api/auth/logout` | Cierre de sesión y revocación | Autenticado |
+El frontend consume la API REST del backend (`/api`, ver el catálogo completo y Swagger en el repositorio del backend). Las rutas están protegidas por *guards* funcionales:
 
-### 2. Vuelos y Disponibilidad (`/api/vuelos`)
-| Método | Endpoint | Descripción | Acceso |
-|---|---|---|---|
-| `GET` | `/api/vuelos/disponibles` | Listado de vuelos activos con cupo | Público |
-| `GET` | `/api/vuelos/disponibles/filtrar` | Filtro por origen, destino y fecha | Público |
-| `GET` | `/api/vuelos/{id}` | Detalle completo de un vuelo | Público |
-| `GET` | `/api/vuelos` | Listado general (activos e inactivos) | `ADMIN` |
-| `POST` | `/api/vuelos` | Alta de nuevo vuelo comercial | `ADMIN` |
-| `PUT` | `/api/vuelos/{id}` | Modificación de vuelo | `ADMIN` |
-| `DELETE` | `/api/vuelos/{id}` | Baja lógica de vuelo | `ADMIN` |
+| Guard | Quién accede | Rutas principales |
+|---|---|---|
+| Público | Cualquier visitante | `/`, `/vuelos`, `/reviews`, `/ayuda`, `/soporte`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify` |
+| `authGuard` | Usuario con sesión iniciada | `/perfil`, `/settings`, `/carrito`, `/favoritos`, `/alertas`, `/millas`, `/reservas`, `/asientos`, `/checkoutReserva` |
+| `checkoutPagoGuard` | Usuario con una reserva en curso | `/checkoutReserva/pago` |
+| `empleadoGuard` | Empleado o administrador | `/mis-asignaciones`, `/check-in-mostrador`, `/soporte-staff` |
+| `adminGuard` | Solo administrador | `/adminPanel`, `/vuelosAdmin`, `/avionesAdmin`, `/aeropuertosAdmin`, `/reservasAdmin`, `/pasajesAdmin`, `/asignacionesAdmin`, `/listaUsuariosAdmin`, `/descuentosAdmin`, `/ventasAdmin`, `/soporteAdmin` |
 
-### 3. Asientos y Aeronaves (`/api/asientos`, `/api/aviones`)
-| Método | Endpoint | Descripción | Acceso |
-|---|---|---|---|
-| `GET` | `/api/asientos/avion/{avionId}` | Asientos y distribución por clase | Público |
-| `GET` | `/api/aviones` | Listado de aeronaves de la flota | `ADMIN` |
-| `POST` | `/api/aviones` | Alta de nueva aeronave | `ADMIN` |
-| `PUT` | `/api/aviones/{id}` | Modificación de aeronave | `ADMIN` |
-| `DELETE` | `/api/aviones/{id}` | Baja de aeronave | `ADMIN` |
-
-### 4. Carrito de Compras (`/api/carrito`)
-| Método | Endpoint | Descripción | Acceso |
-|---|---|---|---|
-| `GET` | `/api/carrito` | Obtener carrito del usuario activo | Autenticado |
-| `POST` | `/api/carrito/items` | Agregar vuelo con asientos al carrito | Autenticado |
-| `DELETE` | `/api/carrito/items/{itemId}` | Quitar ítem del carrito | Autenticado |
-| `DELETE` | `/api/carrito/{carritoId}/clear`| Vaciar contenido del carrito | Autenticado |
-
-### 5. Reservas y Check-in (`/api/reservas`)
-| Método | Endpoint | Descripción | Acceso |
-|---|---|---|---|
-| `POST` | `/api/reservas` | Creación de reserva desde carrito | Autenticado |
-| `GET` | `/api/reservas/mis-reservas` | Historial de reservas del usuario | Autenticado |
-| `GET` | `/api/reservas/{id}` | Detalle de reserva con pasajes | Autenticado |
-| `PUT` | `/api/reservas/{id}/cancelar` | Cancelación con regla de reembolso (24h) | Autenticado |
-| `PATCH` | `/api/reservas/{id}/checkin` | Confirmación de check-in online | Autenticado |
-| `GET` | `/api/reservas/filtrar` | Búsqueda global de reservas | `ADMIN` |
-
-### 6. Pagos y Facturación (`/api/mercadopago`, `/api/facturas`)
-| Método | Endpoint | Descripción | Acceso |
-|---|---|---|---|
-| `POST` | `/api/mercadopago/crear-preferencia`| Generación de preferencia de pago | Autenticado |
-| `POST` | `/api/compras/confirmar` | Confirmación de pago y emisión de pasajes | Autenticado |
-| `GET` | `/api/facturas/usuario` | Consulta de facturas del usuario | Autenticado |
-| `GET` | `/api/facturas/{id}/pdf` | Descarga de comprobante de compra en PDF | Autenticado |
-
-### 7. Administración Operativa y RRHH (`/api/admin/users`, `/api/asignacion`, `/api/aeropuertos`)
-| Método | Endpoint | Descripción | Acceso |
-|---|---|---|---|
-| `GET` | `/api/admin/users` | Listado y filtro de usuarios registrados | `ADMIN` |
-| `PUT` | `/api/admin/users/{id}/rol` | Cambio de rol (Cliente / Empleado / Admin) | `ADMIN` |
-| `GET` | `/api/asignacion` | Listado de asignaciones de empleados | `ADMIN` |
-| `GET` | `/api/asignacion/mis-vuelos` | Vuelos asignados al empleado autenticado | `EMPLEADO` / `ADMIN` |
-| `POST` | `/api/asignacion` | Asignar empleado a un vuelo | `ADMIN` |
-| `DELETE` | `/api/asignacion/{id}` | Desasignar empleado de un vuelo | `ADMIN` |
-| `GET` | `/api/aeropuertos` | Catálogo de aeropuertos | Público |
-| `POST` | `/api/aeropuertos` | Alta de nuevo aeropuerto | `ADMIN` |
-| `PUT` | `/api/aeropuertos/{id}` | Modificación de aeropuerto | `ADMIN` |
-| `DELETE` | `/api/aeropuertos/{id}` | Eliminación de aeropuerto | `ADMIN` |
+El `authInterceptor` adjunta el token JWT a cada llamada a `/api` y traduce los errores del backend al idioma activo. La URL base de la API se define en `src/environments` (`apiUrl: '/api'`); en desarrollo, `proxy.conf.json` redirige `/api` a `http://localhost:8080`.
 
 ---
 
 ## 📊 Matriz de Requisitos Funcionales y Estado de Implementación
 
-El proyecto se estructuró siguiendo la metodología de priorización **MoSCoW**. De los **60 requisitos funcionales** contemplados en el alcance de la cursada, **57 se encuentran 100% implementados e integrados en producción**:
+El proyecto se estructuró con la metodología de priorización **MoSCoW**. De los **72 requisitos funcionales** definidos, **70 están implementados e integrados** y 2 quedaron parciales (RF64 y RF66):
 
-| Categoría MoSCoW | Total Requisitos | Implementados | Parciales | Sin Implementar | Postergados (TFI) |
-|---|:---:|:---:|:---:|:---:|:---:|
-| 🔴 **Must Have** (Críticos) | 19 | 19 (100%) | 0 | 0 | 0 |
-| 🟡 **Should Have** (Importantes) | 31 | 28 (90.3%) | 2 | 1 | 0 |
-| 🟢 **Could Have** (Deseables) | 10 | 10 (100%) | 0 | 0 | 0 |
-| ⚪ **Won't Have** (Futuros para TFI) | 12 | 0 | 0 | 0 | 12 |
-| **TOTAL** | **72** | **57** | **2** | **1** | **12** |
+| Categoría MoSCoW | Total Requisitos | Implementados | Parciales | Sin Implementar |
+|---|:---:|:---:|:---:|:---:|
+| 🔴 **Must Have** (Críticos) | 19 | 19 | 0 | 0 |
+| 🟡 **Should Have** (Importantes) | 31 | 30 | 1 | 0 |
+| 🟢 **Could Have** (Deseables) | 10 | 10 | 0 | 0 |
+| ⚪ **Won't Have** (postergados al TFI y desarrollados en los sprints 4 y 5) | 12 | 11 | 1 | 0 |
+| **TOTAL** | **72** | **70** | **2** | **0** |
 
-* Los 19 requerimientos **Must Have** (Catálogo de vuelos, reservas, carrito, checkout, pagos con Mercado Pago, datos de pasajeros, facturación, ABM de vuelos, etc.) están **100% operativos**.
-* Requerimientos innovadores adicionales implementados: **RF69** (Internacionalización Español/Inglés), **RF70** (Alternancia Modo Oscuro/Claro), **RF71** (Filtro avanzado de reservas) y **RF72** (Check-in para terceros).
-* Los requisitos de fidelización (programa de millas, alertas de precio por correo y galería colaborativa de fotos) quedaron formalmente postergados para la siguiente etapa de Trabajo Final Integrador (TFI).
+* Los 19 requerimientos **Must Have** (catálogo de vuelos, reservas, carrito, checkout, pagos con Mercado Pago, datos de pasajeros, facturación, ABM de vuelos, etc.) están operativos.
+* Se agregaron durante el desarrollo: **RF69** (idioma Español / Inglés), **RF70** (modo oscuro / claro), **RF71** (filtro de reservas) y **RF72** (check-in para terceros).
+* Los 12 requisitos postergados al TFI se desarrollaron en los sprints 4 y 5: programa de millas, alertas de precio, descuentos, reseñas con fotos y soporte con asistente virtual.
+* **Parciales:** RF64 (correo por SMTP de Gmail, sin reintentos ante fallas) y RF66 (las fotos pertenecen a una reseña; el usuario no puede editarlas ni eliminarlas y el administrador las modera).
+* Funciones adicionales: descuento de personal, validación de capacidad de carga del avión, carrito con varios vuelos, calendario en las reservas del administrador, centro de ayuda y estimación automática de la duración del vuelo.
 
 ---
 
 ## 🔒 Mecanismos de Seguridad y Resiliencia
 
-1. **Tokens JWT:** Generación de tokens criptográficos firmados con HMAC-SHA256, con tiempo de expiración controlado y validados en cada petición mediante `JwtAuthenticationFilter`.
-2. **Control de Acceso Basado en Roles (RBAC):** Restricciones granulares en el backend mediante `@PreAuthorize("hasRole('ADMIN')")` y en el frontend con `roleGuard` y `adminGuard`.
-3. **Autenticación en Dos Factores (2FA):** Posibilidad de activación voluntaria desde la pantalla de configuración; solicita un código OTP de 6 dígitos enviado por correo electrónico en cada intento de inicio de sesión.
-4. **Verificación de Email:** Bloqueo de confirmación de reservas hasta que el usuario confirme su casilla a través del enlace criptográfico enviado en el registro.
-5. **Manejo Centralizado de Excepciones:** Controlador global `@ControllerAdvice` que unifica los formatos de error (`ApiError`) y traduce los códigos de excepción hacia el frontend (`backend-messages.ts`).
+1. **Tokens JWT:** Tokens firmados con expiración controlada, validados en cada petición mediante `JwtAuthenticationFilter`.
+2. **Control de Acceso Basado en Roles (RBAC):** Reglas por rol en `SecurityConfig` y anotaciones `@PreAuthorize` en el backend, y guards (`authGuard`, `empleadoGuard`, `adminGuard`) en el frontend.
+3. **Autenticación en Dos Factores (2FA):** Activación voluntaria desde la configuración, con código enviado por correo o con aplicación autenticadora (TOTP).
+4. **Verificación de Email:** Confirmación de la cuenta mediante el enlace enviado al registrarse.
+5. **Validación en el servidor:** Los montos de la compra se recalculan y verifican en el backend; el cobro usa clave de idempotencia.
+6. **Manejo Centralizado de Excepciones:** `@ControllerAdvice` que unifica los errores (`ApiError`) y se traducen en el frontend (`backend-messages.ts`).
+7. **Servicios externos solo desde el backend:** Cloudinary, OpenRouter y Mercado Pago se consumen únicamente desde el servidor; las credenciales viven en la configuración del entorno y no en el repositorio.
 
 ---
 
@@ -356,10 +292,12 @@ El proyecto se estructuró siguiendo la metodología de priorización **MoSCoW**
 
 ### Prerrequisitos de Entorno
 * **Java Development Kit (JDK):** Versión 21 o superior
-* **Node.js:** Versión 20.x o superior & **npm** 10.x+
-* **Motor de Base de Datos:** MySQL 8.0+
-* **Servicio de Caché:** Redis 7.0+ (opcional para desarrollo local)
-* **Gestor de paquetes:** Maven 3.9+ (o utilizar el wrapper `./mvnw` incluido)
+* **Node.js:** Versión 20.x o superior y **npm** 10.x o superior
+* **Angular CLI:** Se instala con las dependencias del proyecto (`npm install`)
+* **Motor de Base de Datos:** MySQL 8.0 o superior
+* **Servicio de Caché:** Redis 7.0 o superior
+* **Gestor de paquetes:** Maven 3.9 o superior (o el wrapper `./mvnw` incluido)
+* **Cuentas de servicios externos (para todas las funciones):** Mercado Pago (credenciales de prueba), Gmail con contraseña de aplicación, Cloudinary y OpenRouter
 
 ---
 
@@ -371,21 +309,53 @@ El proyecto se estructuró siguiendo la metodología de priorización **MoSCoW**
    cd TrabajoProgra3-Backend
    ```
 
-2. Configurar la base de datos en `src/main/resources/application.yml`:
+2. Crear la base de datos y cargar los datos de prueba con los scripts de la raíz del repositorio:
+   ```bash
+   mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS s1_pf_prog3_gestorAerolinea"
+   mysql -u root -p s1_pf_prog3_gestorAerolinea < "tablas gestor_vuelos.sql"
+   mysql -u root -p s1_pf_prog3_gestorAerolinea < datos_prueba.sql
+   ```
+
+3. Crear el archivo `src/main/resources/application.yml` (está en `.gitignore`: **no se sube al repositorio**) con los valores de tu entorno. Nunca escribas credenciales reales en un archivo versionado:
    ```yaml
    spring:
      datasource:
-       url: jdbc:mysql://localhost:3306/aerogest_db?createDatabaseIfNotExist=true
+       url: jdbc:mysql://localhost:3306/s1_pf_prog3_gestorAerolinea
        username: root
-       password: tu_password
+       password: TU_PASSWORD_DE_MYSQL
      mail:
        host: smtp.gmail.com
        port: 587
-       username: tu_correo@gmail.com
-       password: tu_app_password
-   ```
+       username: TU_CORREO@gmail.com
+       password: TU_CONTRASENIA_DE_APLICACION
+       properties:
+         mail.smtp.auth: true
+         mail.smtp.starttls.enable: true
 
-3. Compilar y ejecutar la aplicación:
+   jwt:
+     secret: UNA_CLAVE_LARGA_Y_ALEATORIA
+     expiration: 86400000
+
+   mercadopago:
+     access-token: TU_ACCESS_TOKEN_DE_PRUEBA
+     public-key: TU_PUBLIC_KEY_DE_PRUEBA
+
+   cloudinary:
+     cloud-name: TU_CLOUD_NAME
+     api-key: TU_API_KEY
+     api-secret: TU_API_SECRET
+
+   openrouter:
+     api:
+       key: TU_API_KEY_DE_OPENROUTER
+
+   app:
+     frontend:
+       url: http://localhost:4200
+   ```
+   *Redis se conecta por defecto en `localhost:6379`.*
+
+4. Compilar y ejecutar la aplicación:
    ```bash
    # En Windows
    mvnw.cmd spring-boot:run
@@ -395,9 +365,9 @@ El proyecto se estructuró siguiendo la metodología de priorización **MoSCoW**
    ```
    *La API iniciará por defecto en `http://localhost:8080`.*
 
-4. Ejecutar pruebas unitarias del backend:
+5. Ejecutar las pruebas unitarias del backend:
    ```bash
-   mvn test
+   ./mvnw test
    ```
 
 ---
@@ -433,16 +403,25 @@ El proyecto se estructuró siguiendo la metodología de priorización **MoSCoW**
 
 ---
 
-## 🚀 Hoja de Ruta Futura (TFI)
+## 🧪 Pruebas
 
-Para la siguiente etapa de desarrollo en el Trabajo Final Integrador (TFI), se planifican las siguientes extensiones funcionales:
-- [ ] **Programa de Millas y Puntos (AeroPoints):** Acreditación automática por vuelo completado y canje por pasajes/upgrades de asiento.
-- [ ] **Alertas de Precio en Tiempo Real:** Notificaciones automáticas por correo electrónico ante descensos de tarifas en rutas favoritas.
-- [ ] **Galería Comunitaria de Destinos:** Espacio para que los pasajeros suban fotos de sus destinos luego de completar un vuelo.
-- [ ] **Asistente Virtual Inteligente (Chatbot):** Soporte automatizado para preguntas frecuentes y estado de reservas.
+* **Frontend (este repositorio):** 56 archivos `.spec.ts` para servicios, guards y componentes, ejecutados con Vitest (`npm test`).
+* **Backend:** 36 clases de prueba en el repositorio del backend.
+* **Prueba de punta a punta:** realizada sobre el flujo principal (búsqueda, carrito, asientos, pasajeros, reserva y pago) con las cuentas de prueba de cada rol.
 
 ---
 
+## 🚀 Hoja de Ruta Futura
+
+Quedan como líneas de evolución, fuera del alcance de la cursada:
+- [ ] **Reintentos en el envío de correos** y uso de la Gmail API (RF64).
+- [ ] **Edición y baja de las fotos propias** de las reseñas por parte del usuario (RF66).
+- [ ] **Control de sobreventa y colas de reserva** para picos de venta.
+- [ ] **Pruebas de rendimiento** para verificar los tiempos de respuesta objetivo.
+- [ ] **Operación en producción:** monitoreo, copias de seguridad y soporte.
+- [ ] **Otros medios de pago** y venta para varias aerolíneas.
+
+---
 <div align="center">
 
 ✈️ **AeroGest** · *Universidad Tecnológica Nacional (UTN FRMDP)* · 2026  
