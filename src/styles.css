@@ -219,6 +219,7 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  overflow-x: clip;
   scroll-behavior: smooth;
   font-family: var(--font-body);
   background-color: var(--bg);
@@ -289,6 +290,11 @@ img {
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 24px;
+}
+
+.admin-content .container .container {
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .sr-only {
@@ -707,6 +713,55 @@ input[type='date']::-webkit-calendar-picker-indicator {
   display: none;
   -webkit-appearance: none;
 }
+
+/* Presentación unificada DD/MM/AAAA sobre inputs nativos type="date" (valor interno ISO yyyy-MM-dd) */
+input[type='date'].ag-date-unified {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  caret-color: transparent;
+}
+input[type='date'].ag-date-unified::-webkit-datetime-edit,
+input[type='date'].ag-date-unified::-webkit-datetime-edit-fields-wrapper,
+input[type='date'].ag-date-unified::-webkit-datetime-edit-text,
+input[type='date'].ag-date-unified::-webkit-datetime-edit-month-field,
+input[type='date'].ag-date-unified::-webkit-datetime-edit-day-field,
+input[type='date'].ag-date-unified::-webkit-datetime-edit-year-field {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+.ag-date-display {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  color: var(--text);
+  font-family: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 1;
+  box-sizing: border-box;
+}
+.ag-date-display.is-placeholder {
+  color: var(--text-muted);
+  opacity: 0.72;
+}
+
+/* Enlace estilo botón para textos legales */
+.link-legal {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.link-legal:hover {
+  color: var(--accent);
+}
 input[type='date'].field-input,
 input[type='date'].form-control {
   padding-right: 38px;
@@ -756,7 +811,8 @@ input[type='date'].form-control {
 .field-input:not(:placeholder-shown) + .field-label,
 .field-input:autofill + .field-label,
 select.field-input + .field-label,
-.field-input[type='date'] + .field-label {
+.field-input[type='date'] + .field-label,
+.field-input[type='date'] ~ .field-label {
   transform: translateY(calc(-50% - 36px)) scale(0.78);
   font-weight: 500;
 }
@@ -788,6 +844,18 @@ select.field-input + .field-label,
   color: var(--danger);
   font-size: 12px;
   line-height: 1.4;
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 0 16px;
+  }
+  .toast {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-width: none;
+  }
 }
 
 /* ==========================================================================

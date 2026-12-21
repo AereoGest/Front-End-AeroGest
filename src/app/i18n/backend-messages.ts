@@ -10,17 +10,17 @@ export const BACKEND_MESSAGES_TO_EN: Record<string, string> = {
   'El número de documento ya está registrado por otro usuario.': 'Document number is already registered by another user.',
   'El número de documento ya está en uso por otro usuario': 'Document number is already in use by another user',
   'El número de documento ya se encuentra registrado': 'Document number is already registered',
-  'Token de verificación inválido o ausente': 'Invalid or missing verification token',
-  'Token inválido': 'Invalid token',
-  'Token inválido o expirado': 'Invalid or expired token',
-  'Token de restablecimiento inválido o ausente': 'Invalid or missing reset token',
-  'El código 2FA ha expirado o no es válido. Vuelve a iniciar sesión.': '2FA code has expired or is invalid. Please log in again.',
-  'Código 2FA incorrecto': 'Incorrect 2FA code',
+  'Token de verificación inválido o ausente': 'Invalid or missing verification link',
+  'Token inválido': 'Invalid link',
+  'Token inválido o expirado': 'Invalid or expired link',
+  'Token de restablecimiento inválido o ausente': 'Invalid or missing reset link',
+  'El código 2FA ha expirado o no es válido. Vuelve a iniciar sesión.': 'Verification code has expired or is invalid. Please log in again.',
+  'Código 2FA incorrecto': 'Incorrect verification code',
   'El correo electrónico es obligatorio': 'Email is required',
   'La cuenta ya se encuentra verificada.': 'Account is already verified.',
   'La contraseña debe tener al menos 8 caracteres': 'Password must be at least 8 characters',
   'La nueva contraseña debe tener al menos 6 caracteres': 'New password must be at least 6 characters',
-  'El token ha expirado. Solicita un nuevo restablecimiento.': 'Token has expired. Please request a new password reset.',
+  'El token ha expirado. Solicita un nuevo restablecimiento.': 'The link has expired. Please request a new password reset.',
   'Usuario no encontrado': 'User not found',
   'Todos los campos son obligatorios': 'All fields are required',
   'Ya existe un registro con esos datos': 'A record with these details already exists',
@@ -64,19 +64,20 @@ export const BACKEND_MESSAGES_TO_ES: Record<string, string> = Object.entries(
 }, {} as Record<string, string>);
 
 const PREFIX_MAPPINGS_EN: Array<[string, string]> = [
-  ['Formato de JSON inválido:', 'Invalid JSON format:'],
+  ['Formato de JSON inválido:', 'Invalid data format:'],
   ['Falta el parámetro:', 'Missing parameter:'],
   ['Método no permitido:', 'Method not allowed:'],
   ['Ruta no encontrada:', 'Route not found:'],
-  ['Error interno del servidor:', 'Internal server error:'],
+  ['Error interno del servidor:', 'Unexpected error:'],
 ];
 
 const PREFIX_MAPPINGS_ES: Array<[string, string]> = [
-  ['Invalid JSON format:', 'Formato de JSON inválido:'],
+  ['Invalid data format:', 'Formato de datos inválido:'],
+  ['Invalid JSON format:', 'Formato de datos inválido:'],
   ['Missing parameter:', 'Falta el parámetro:'],
   ['Method not allowed:', 'Método no permitido:'],
   ['Route not found:', 'Ruta no encontrada:'],
-  ['Internal server error:', 'Error interno del servidor:'],
+  ['Internal server error:', 'Error inesperado:'],
 ];
 
 export function translateBackendMessage(

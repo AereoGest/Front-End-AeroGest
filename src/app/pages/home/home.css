@@ -393,22 +393,66 @@ select.form-control {
   cursor: pointer;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
+  .hero {
+    min-height: auto;
+    padding-top: 32px;
+  }
   .hero-content {
-    gap: 36px;
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding: 36px 0 48px;
+  }
+  .hero-subtitle {
+    max-width: none;
+  }
+  .destinations-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .dest-card-featured {
+    grid-row: auto;
+    aspect-ratio: 3 / 4;
   }
 }
 
 @media (max-width: 600px) {
   .hero {
     min-height: auto;
-    padding-top: 60px;
+    padding-top: 20px;
+  }
+  .hero-content {
+    padding: 24px 0 40px;
+  }
+  .hero-title {
+    font-size: clamp(32px, 9vw, 44px);
+  }
+  .hero-actions .btn {
+    flex: 1 1 160px;
+    justify-content: center;
   }
   .hero-stats {
-    gap: 22px;
+    gap: 20px;
     flex-wrap: wrap;
+    margin-top: 32px;
+    padding-top: 24px;
+  }
+  .search-card {
+    padding: 20px 16px;
+  }
+  .search-row,
+  .search-row-2,
+  .search-row-3 {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .search-divider {
+    height: 30px;
+  }
+  .destinations-grid {
+    grid-template-columns: 1fr;
   }
   .why-grid {
-    gap: 20px;
+    grid-template-columns: 1fr;
+    gap: 16px;
   }
 }

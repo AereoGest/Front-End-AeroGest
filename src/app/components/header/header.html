@@ -27,6 +27,12 @@
                 </a>
             </li>
 
+            <li>
+                <a routerLink="/soporte" routerLinkActive="active">
+                    {{ 'nav.support' | translate }}
+                </a>
+            </li>
+
             @if (auth.usuarioAutenticado()) {
                 <li>
                     <a id="nav-reservas" routerLink="/reservas" routerLinkActive="active">
@@ -429,6 +435,74 @@
 
         }
 
+        <button
+            type="button"
+            class="mobile-nav-toggle"
+            [class.is-open]="navMovilAbierto()"
+            [attr.aria-expanded]="navMovilAbierto()"
+            [attr.aria-label]="(navMovilAbierto() ? 'nav.closeMenu' : 'nav.openMenu') | translate"
+            (click)="toggleNavMovil()">
+            <span class="hamburger-bar"></span>
+            <span class="hamburger-bar"></span>
+            <span class="hamburger-bar"></span>
+        </button>
+
     </div>
 
 </header>
+
+@if (navMovilAbierto()) {
+    <nav class="mobile-drawer" aria-label="Navegación móvil">
+        <ul class="mobile-drawer-list">
+            <li>
+                <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="cerrarNavMovil()">
+                    {{ 'nav.home' | translate }}
+                </a>
+            </li>
+            <li>
+                <a routerLink="/vuelos" routerLinkActive="active" (click)="cerrarNavMovil()">
+                    {{ 'nav.flights' | translate }}
+                </a>
+            </li>
+            <li>
+                <a routerLink="/reviews" routerLinkActive="active" (click)="cerrarNavMovil()">
+                    {{ 'nav.reviews' | translate }}
+                </a>
+            </li>
+            <li>
+                <a routerLink="/soporte" routerLinkActive="active" (click)="cerrarNavMovil()">
+                    {{ 'nav.support' | translate }}
+                </a>
+            </li>
+            @if (auth.usuarioAutenticado()) {
+                <li>
+                    <a routerLink="/reservas" routerLinkActive="active" (click)="cerrarNavMovil()">
+                        {{ 'myBookings.title' | translate }}
+                    </a>
+                </li>
+                <li>
+                    <a routerLink="/carrito" routerLinkActive="active" (click)="cerrarNavMovil()">
+                        {{ 'nav.cart' | translate }}
+                    </a>
+                </li>
+                <li>
+                    <a routerLink="/favoritos" routerLinkActive="active" (click)="cerrarNavMovil()">
+                        {{ 'nav.favorites' | translate }}
+                    </a>
+                </li>
+                <li>
+                    <a routerLink="/alertas" routerLinkActive="active" (click)="cerrarNavMovil()">
+                        {{ 'nav.priceAlerts' | translate }}
+                    </a>
+                </li>
+                @if (auth.esAdmin()) {
+                    <li>
+                        <a routerLink="/adminPanel" routerLinkActive="active" (click)="cerrarNavMovil()">
+                            {{ 'nav.adminPanel' | translate }}
+                        </a>
+                    </li>
+                }
+            }
+        </ul>
+    </nav>
+}
