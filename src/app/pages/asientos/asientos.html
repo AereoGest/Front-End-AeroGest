@@ -151,10 +151,15 @@
 
           <div class="price-summary">
             <div class="price-row">
-              <span>{{ 'seats.baseFlight' | translate }}</span>
-              <span>$ {{ formatearPrecio(tarifaBaseTotal) }}</span>
-            </div>
-
+            <span>{{ 'seats.baseFlight' | translate }}</span>
+            <span>
+              @if (porcentajeDescuento > 0) {
+                <s>$ {{ formatearPrecio(precioOriginal * seatsNeeded) }}</s>
+                (-{{ porcentajeDescuento }}%)
+              }
+               {{ formatearPrecio(tarifaBaseTotal) }}
+            </span>
+          </div>
             <div class="price-row">
               <span>{{ 'seats.extraSeats' | translate }}</span>
               <span>

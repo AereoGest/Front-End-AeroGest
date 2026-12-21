@@ -516,11 +516,27 @@
     box-shadow var(--transition);
 }
 
-.btn-alerta:hover,
-.btn-alerta.activo {
+.btn-alerta:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent-text);
+}
+
+/* Alerta activa: botón relleno y campana pintada */
+.btn-alerta.activo {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-alerta.activo svg {
+  fill: currentColor;
+}
+
+.btn-alerta.activo:hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 
 .btn-alerta:hover {

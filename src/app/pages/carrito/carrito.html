@@ -30,7 +30,6 @@
                   <h2 class="item-ruta">
                     {{ item.vuelo?.aeropuertoOrigen?.ciudad ?? '—' }} → {{ item.vuelo?.aeropuertoDestino?.ciudad ?? '—' }}
                   </h2>
-                  <p class="item-detalle">{{ 'cart.class' | translate }}: {{ etiquetaClase(item.claseVuelo) }}</p>
                   <p class="item-detalle">{{ 'cart.flightNumber' | translate:{ id: item.vueloId } }}</p>
                   @if (item.asientosDisponibles === 0) {
                     <p class="item-aviso item-aviso--error" role="alert">{{ 'cart.noSeatsLeft' | translate }}</p>

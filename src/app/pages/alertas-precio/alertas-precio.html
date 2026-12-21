@@ -83,13 +83,13 @@
                   {{ (alerta.activa ? 'alerts.statusActive' : 'alerts.statusPaused') | translate }}
                 </span>
 
-                @if (alerta.diferenciaPrecio < 0) {
+                @if (diferencia(alerta) < 0) {
                   <span class="diff-badge diff-badge--drop">
-                    ↓ {{ 'alerts.priceDropped' | translate:{ amount: formatearPrecio(alerta.diferenciaPrecio) } }}
+                    ↓ {{ 'alerts.priceDropped' | translate:{ amount: formatearPrecio(diferencia(alerta)) } }}
                   </span>
-                } @else if (alerta.diferenciaPrecio > 0) {
+                } @else if (diferencia(alerta) > 0) {
                   <span class="diff-badge diff-badge--up">
-                    ↑ {{ 'alerts.priceIncreased' | translate:{ amount: formatearPrecio(alerta.diferenciaPrecio) } }}
+                    ↑ {{ 'alerts.priceIncreased' | translate:{ amount: formatearPrecio(diferencia(alerta)) } }}
                   </span>
                 } @else {
                   <span class="diff-badge diff-badge--same">
@@ -116,7 +116,7 @@
 
             <div class="alert-prices">
               <span class="price-label">{{ 'alerts.currentPrice' | translate }}</span>
-              <span class="price-current">{{ formatearPrecio(alerta.precioActual) }}</span>
+              <span class="price-current">{{ formatearPrecio(precioEfectivo(alerta)) }}</span>
               <span class="price-ref">
                 {{ 'alerts.referencePrice' | translate }}: {{ formatearPrecio(alerta.precioReferencia) }}
               </span>
