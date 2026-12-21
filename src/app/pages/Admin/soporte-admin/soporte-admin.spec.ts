@@ -35,6 +35,8 @@ describe('SoporteAdmin', () => {
       },
     ]);
     httpMock.expectOne((r) => r.url.endsWith('/soporte/admin/conocimiento')).flush([]);
+    httpMock.expectOne((r) => r.url.endsWith('/soporte/admin/ia-keys')).flush([]);
+    httpMock.expectOne((r) => r.url.endsWith('/soporte/admin/legal')).flush([]);
     fixture.detectChanges();
   });
 

@@ -53,6 +53,7 @@ describe('AlertasPrecio', () => {
     fixture.detectChanges();
 
     httpMock.expectOne((r) => r.url.endsWith('/alertas-precio/activas') && r.method === 'GET').flush([alertaActiva]);
+    httpMock.expectOne((r) => r.url.endsWith('/descuentos/vigentes') && r.method === 'GET').flush([]);
     fixture.detectChanges();
   });
 
@@ -85,6 +86,7 @@ describe('AlertasPrecio', () => {
       alertaActiva,
       { ...alertaActiva, id: 2, vueloId: 11, activa: false },
     ]);
+    httpMock.expectOne((r) => r.url.endsWith('/descuentos/vigentes') && r.method === 'GET').flush([]);
     fixture.detectChanges();
 
     expect((component as any).alertas().length).toBe(2);

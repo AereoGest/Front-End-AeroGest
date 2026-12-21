@@ -19,9 +19,9 @@ describe('AsignacionesAdmin', () => {
       estadoAsignacion: 'ASIGNADA',
       vuelo: {
         id: 101,
-        fechaSalida: '2026-12-01',
+        fechaSalida: '2027-06-01',
         horaSalida: '10:00:00',
-        fechaLlegada: '2026-12-01',
+        fechaLlegada: '2027-06-01',
         horaLlegada: '12:00:00',
         estado: 'PROGRAMADO',
         aeropuertoOrigen: { id: 1, nombre: 'Ezeiza', codigoIata: 'EZE', ciudad: 'Buenos Aires', pais: 'Argentina' },
@@ -52,9 +52,9 @@ describe('AsignacionesAdmin', () => {
   const mockVuelos: Vuelo[] = [
     {
       id: '101',
-      fechaSalida: '2026-12-01',
+      fechaSalida: '2027-06-01',
       horaSalida: '10:00',
-      fechaLlegada: '2026-12-01',
+      fechaLlegada: '2027-06-01',
       horaLlegada: '12:00',
       estado: 'PROGRAMADO',
       aeropuertoOrigen: { id: 1, nombre: 'Ezeiza', codigoIata: 'EZE', ciudad: 'Buenos Aires', pais: 'Argentina' },
@@ -294,7 +294,7 @@ describe('AsignacionesAdmin', () => {
 
   it('debe filtrar por rango de fechas (desde y hasta)', () => {
     component.pestania.set('todas');
-    // Vuelo 1: 2026-12-01 · Vuelo 2: 2026-10-01
+    // Vuelo 1: 2027-06-01 · Vuelo 2: 2026-10-01
     component.desde.set('2026-11-01');
     expect(component.visibles().length).toBe(1);
     expect(component.visibles()[0].id).toBe(1);
@@ -305,7 +305,7 @@ describe('AsignacionesAdmin', () => {
     expect(component.visibles()[0].id).toBe(2);
 
     component.desde.set('2026-09-01');
-    component.hasta.set('2026-12-31');
+    component.hasta.set('2027-12-31');
     expect(component.visibles().length).toBe(2);
   });
 

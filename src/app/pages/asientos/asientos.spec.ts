@@ -18,8 +18,8 @@ describe('Asientos', () => {
     aeropuertoOrigen: { id: 1, nombre: 'Ezeiza', codigoIata: 'EZE', ciudad: 'Buenos Aires', pais: 'Argentina' },
     aeropuertoDestino: { id: 2, nombre: 'Ambrosio Taravella', codigoIata: 'COR', ciudad: 'Córdoba', pais: 'Argentina' },
     avion: { id: 1, matricula: 'LV-AAA', modelo: 'Boeing 737', capacidadPasajeros: 10 },
-    fechaSalida: '2026-12-20',
-    fechaLlegada: '2026-12-20',
+    fechaSalida: '2027-06-20',
+    fechaLlegada: '2027-06-20',
     horaSalida: '10:00',
     horaLlegada: '11:30',
     estado: 'PROGRAMADO',
@@ -66,6 +66,7 @@ describe('Asientos', () => {
       { id: 104, codigo: '2B', precioExtra: 5000, avionId: 1, vueloId: 10, categoria: 'ECONOMICA', ocupado: false },
       { id: 105, codigo: '2C', precioExtra: 5000, avionId: 1, vueloId: 10, categoria: 'ECONOMICA', ocupado: true },
     ]);
+    httpMock.expectOne(`${environment.apiUrl}/descuentos/vuelo/10`).flush(null);
 
     fixture.detectChanges();
 
@@ -128,7 +129,9 @@ describe('Asientos', () => {
     httpMock.expectOne(`${environment.apiUrl}/asientos/vuelo/10`).flush([
       { id: 101, codigo: '1A', precioExtra: 18500, avionId: 1, vueloId: 10, categoria: 'BUSINESS', ocupado: false },
       { id: 102, codigo: '1B', precioExtra: 18500, avionId: 1, vueloId: 10, categoria: 'BUSINESS', ocupado: true },
+      { id: 103, codigo: '1C', precioExtra: 18500, avionId: 1, vueloId: 10, categoria: 'BUSINESS', ocupado: false },
     ]);
+    httpMock.expectOne(`${environment.apiUrl}/descuentos/vuelo/10`).flush(null);
 
     fixture.detectChanges();
 

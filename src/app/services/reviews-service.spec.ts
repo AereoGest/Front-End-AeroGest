@@ -1,12 +1,17 @@
 import { TestBed } from '@angular/core/testing';
-import { Reviews } from './reviews-service';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { ReviewsService } from './reviews-service';
 
-describe('Reviews', () => {
-  let service: Reviews;
+describe('ReviewsService', () => {
+  let service: ReviewsService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
-    service = TestBed.inject(Reviews);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(ReviewsService);
   });
 
   it('should be created', () => {

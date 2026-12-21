@@ -18,7 +18,7 @@ describe('UsuariosAdmin', () => {
       nombre: 'Carlos',
       apellido: 'Gómez',
       email: 'carlos@example.com',
-      telefono: '1122334455',
+      telefono: '+5491122334455',
       role: 'ROLE_USUARIO',
       identificador: 'DNI',
       numeroIdentificador: '30111222',
@@ -31,7 +31,7 @@ describe('UsuariosAdmin', () => {
       nombre: 'Ana',
       apellido: 'Álvarez',
       email: 'ana@example.com',
-      telefono: '1166778899',
+      telefono: '+5491166778899',
       role: 'ROLE_EMPLEADO',
       identificador: 'DNI',
       numeroIdentificador: '35333444',
@@ -44,7 +44,7 @@ describe('UsuariosAdmin', () => {
       nombre: 'Beatriz',
       apellido: 'Zárate',
       email: 'beatriz@example.com',
-      telefono: '1199887766',
+      telefono: '+5491199887766',
       role: 'ROLE_ADMIN',
       identificador: 'PASAPORTE',
       numeroIdentificador: 'PAS123456',
@@ -133,7 +133,7 @@ describe('UsuariosAdmin', () => {
     component.altaFechaNacimiento.set('1998-02-14');
     component.altaSexo.set('MASCULINO');
     component.altaEmail.set('mariano@example.com');
-    component.altaTelefono.set('1133445566');
+    component.altaTelefono.set('+5491133445566');
     component.altaPassword.set('Clave#123');
     component.altaRole.set('ROLE_USUARIO');
 
@@ -165,7 +165,7 @@ describe('UsuariosAdmin', () => {
     component.altaFechaNacimiento.set('1998-02-14');
     component.altaSexo.set('MASCULINO');
     component.altaEmail.set('mariano@example.com');
-    component.altaTelefono.set('+541133445566');
+    component.altaTelefono.set('1133445566');
     component.altaPassword.set('clave123');
     component.altaRole.set('ROLE_USUARIO');
 
@@ -192,7 +192,7 @@ describe('UsuariosAdmin', () => {
     component.altaFechaNacimiento.set('1998-02-14');
     component.altaSexo.set('MASCULINO');
     component.altaEmail.set('mariano@example.com');
-    component.altaTelefono.set('1133445566');
+    component.altaTelefono.set('+5491133445566');
     component.altaPassword.set('Clave#123');
     component.altaRole.set('ROLE_USUARIO');
 

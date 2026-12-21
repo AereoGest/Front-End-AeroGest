@@ -61,7 +61,7 @@ describe('I18nService', () => {
     expect(service.translateBackendMessage('Email o contraseña incorrectos')).toBe('Email o contraseña incorrectos');
     service.setLang('en');
     expect(service.translateBackendMessage('Email o contraseña incorrectos')).toBe('Incorrect email or password');
-    expect(service.translateBackendMessage('Formato de JSON inválido: sintaxis')).toBe('Invalid JSON format: sintaxis');
+    expect(service.translateBackendMessage('Formato de JSON inválido: sintaxis')).toBe('Invalid data format: sintaxis');
     service.setLang('es');
     expect(service.translateBackendMessage('Incorrect email or password')).toBe('Email o contraseña incorrectos');
   });
