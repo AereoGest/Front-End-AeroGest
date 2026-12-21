@@ -32,7 +32,7 @@
       </button>
     </nav>
 
-    <!-- 1. FAQs administrables en BDD -->
+    <!-- 1. Preguntas frecuentes -->
     @if (tabActiva() === 'faqs') {
       <section class="soporte-panel">
         <div class="faq-toolbar">
@@ -96,7 +96,7 @@
       </section>
     }
 
-    <!-- 2. Chat automático con IA (OpenRouter + info pública de la aerolínea) -->
+    <!-- 2. Asistente virtual -->
     @if (tabActiva() === 'ia') {
       <section class="soporte-panel chat-ia-panel">
         <div class="ia-quick-prompts">
@@ -116,7 +116,7 @@
             <div class="burbuja" [class.burbuja--user]="msg.rol === 'user'" [class.burbuja--bot]="msg.rol === 'assistant'">
               @if (msg.proveedor) {
                 <span class="burbuja-meta">
-                  {{ (msg.proveedor === 'OPENROUTER' ? 'support.aiBadgeOpenRouter' : 'support.aiBadgeLocal') | translate }}
+                  {{ (esProveedorAsistente(msg.proveedor) ? 'support.aiBadgeAssistant' : 'support.aiBadgeLocal') | translate }}
                 </span>
               }
               <p class="burbuja-texto">{{ msg.contenido }}</p>
@@ -137,19 +137,25 @@
           }
         </div>
 
-        <form class="chat-form" (ngSubmit)="enviarPreguntaIa()">
+        @if (errorIa()) {
+          <p class="alerta-error" role="alert">{{ errorIa() }}</p>
+        }
+
+        <form class="chat-form" (ngSubmit)="enviarPreguntaIa()" novalidate>
           <input
             type="text"
             class="soporte-input"
             name="inputIa"
+            minlength="3"
             maxlength="1000"
             [placeholder]="'support.aiPlaceholder' | translate"
             [ngModel]="inputIa()"
-            (ngModelChange)="inputIa.set($event)" />
-          <button type="submit" class="btn btn-dark" [disabled]="enviandoIa() || !inputIa().trim()">
+            (ngModelChange)="onInputIa($event)" />
+          <button type="submit" class="btn btn-dark" [disabled]="enviandoIa() || inputIa().trim().length < 3">
             {{ 'support.aiSend' | translate }}
           </button>
         </form>
+        <p class="campo-contador">{{ inputIa().trim().length }} / 1000</p>
       </section>
     }
 
@@ -198,19 +204,21 @@
               }
 
               @if (mostrandoNueva()) {
-                <form class="nueva-conv-form" (ngSubmit)="crearConversacion()">
+                <form class="nueva-conv-form" (ngSubmit)="crearConversacion()" novalidate>
                   <h3>{{ 'support.newConversation' | translate }}</h3>
                   <label class="campo">
                     <span>{{ 'support.subjectLabel' | translate }}</span>
-                    <input type="text" class="soporte-input" name="asunto" maxlength="200"
+                    <input type="text" class="soporte-input" name="asunto" minlength="5" maxlength="200"
                       [placeholder]="'support.subjectPlaceholder' | translate"
                       [ngModel]="nuevoAsunto()" (ngModelChange)="nuevoAsunto.set($event)" />
+                    <small class="campo-contador">{{ nuevoAsunto().trim().length }} / 200</small>
                   </label>
                   <label class="campo">
                     <span>{{ 'support.initialMsgLabel' | translate }}</span>
-                    <textarea rows="4" class="soporte-input" name="mensajeInicial" maxlength="2000"
+                    <textarea rows="4" class="soporte-input" name="mensajeInicial" minlength="10" maxlength="2000"
                       [placeholder]="'support.initialMsgPlaceholder' | translate"
                       [ngModel]="nuevoMensaje()" (ngModelChange)="nuevoMensaje.set($event)"></textarea>
+                    <small class="campo-contador">{{ nuevoMensaje().trim().length }} / 2000</small>
                   </label>
                   <button type="submit" class="btn btn-dark" [disabled]="creandoConversacion()">
                     {{ (creandoConversacion() ? 'support.creating' : 'support.createConvBtn') | translate }}
@@ -232,9 +240,11 @@
                     <span class="badge-estado" [attr.data-estado]="conv.estado">
                       {{ estadoKey(conv.estado) | translate }}
                     </span>
-                    <button type="button" class="btn-mini" (click)="alternarCierreConversacion()">
-                      {{ (conv.estado === 'CERRADA' ? 'support.reopenConv' : 'support.closeConv') | translate }}
-                    </button>
+                    @if (conv.estado !== 'CERRADA' || puedeReabrir()) {
+                      <button type="button" class="btn-mini" (click)="alternarCierreConversacion()">
+                        {{ (conv.estado === 'CERRADA' ? 'support.reopenConv' : 'support.closeConv') | translate }}
+                      </button>
+                    }
                   </div>
                 </div>
 
@@ -244,7 +254,7 @@
                       [class.burbuja--user]="m.tipoRemitente === 'USUARIO'"
                       [class.burbuja--bot]="m.tipoRemitente === 'STAFF'"
                       [class.burbuja--sys]="m.tipoRemitente === 'SISTEMA'">
-                      <span class="burbuja-meta">{{ m.remitenteNombre }} · {{ m.fechaEnvio | date:'dd/MM HH:mm' }}</span>
+                      <span class="burbuja-meta">{{ m.remitenteNombre }} · {{ m.fechaEnvio | date:'dd/MM/yyyy HH:mm' }}</span>
                       <p class="burbuja-texto">{{ m.contenido }}</p>
                     </div>
                   }
@@ -253,11 +263,11 @@
                 @if (conv.estado === 'CERRADA') {
                   <p class="estado-texto">{{ 'support.closedHint' | translate }}</p>
                 } @else {
-                  <form class="chat-form" (ngSubmit)="enviarRespuestaUsuario()">
-                    <input type="text" class="soporte-input" name="respuestaUsuario" maxlength="2000"
+                  <form class="chat-form" (ngSubmit)="enviarRespuestaUsuario()" novalidate>
+                    <input type="text" class="soporte-input" name="respuestaUsuario" minlength="2" maxlength="2000"
                       [placeholder]="'support.replyPlaceholder' | translate"
                       [ngModel]="respuestaUsuario()" (ngModelChange)="respuestaUsuario.set($event)" />
-                    <button type="submit" class="btn btn-dark" [disabled]="enviandoMensaje() || !respuestaUsuario().trim()">
+                    <button type="submit" class="btn btn-dark" [disabled]="enviandoMensaje() || respuestaUsuario().trim().length < 2">
                       {{ 'support.send' | translate }}
                     </button>
                   </form>

@@ -6,13 +6,19 @@ import {
   ConversacionSoporteDetalle,
   ConversacionSoporteResumen,
   CrearConversacionSoporteRequest,
+  DocumentoLegal,
+  DocumentoLegalRequest,
   EstadoConversacionSoporte,
+  EstadoLegalUsuario,
   MensajeSoporte,
+  OpenRouterApiKey,
+  OpenRouterApiKeyRequest,
   SoporteConocimientoIa,
   SoporteConocimientoRequest,
   SoporteFaq,
   SoporteFaqRequest,
   SoporteIaChatResponse,
+  TipoDocumentoLegal,
   TurnoHistorialIa,
 } from '../Models/Soporte';
 
@@ -106,5 +112,50 @@ export class SoporteService {
 
   eliminarConocimiento(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/admin/conocimiento/${id}`);
+  }
+
+  // ── Admin: Gestión de múltiples API Keys de IA ──
+  obtenerClavesIaAdmin(): Observable<OpenRouterApiKey[]> {
+    return this.http.get<OpenRouterApiKey[]>(`${this.baseUrl}/admin/ia-keys`);
+  }
+
+  crearClaveIa(req: OpenRouterApiKeyRequest): Observable<OpenRouterApiKey> {
+    return this.http.post<OpenRouterApiKey>(`${this.baseUrl}/admin/ia-keys`, req);
+  }
+
+  actualizarClaveIa(id: number, req: OpenRouterApiKeyRequest): Observable<OpenRouterApiKey> {
+    return this.http.put<OpenRouterApiKey>(`${this.baseUrl}/admin/ia-keys/${id}`, req);
+  }
+
+  cambiarEstadoClaveIa(id: number, activa: boolean): Observable<OpenRouterApiKey> {
+    return this.http.patch<OpenRouterApiKey>(`${this.baseUrl}/admin/ia-keys/${id}/activa`, { activa });
+  }
+
+  eliminarClaveIa(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/admin/ia-keys/${id}`);
+  }
+
+  // ── Documentos legales (público, usuario y admin) ──
+  obtenerDocumentosLegalesVigentes(): Observable<DocumentoLegal[]> {
+    return this.http.get<DocumentoLegal[]>(`${environment.apiUrl}/legal/vigentes`);
+  }
+
+  obtenerEstadoLegalUsuario(): Observable<EstadoLegalUsuario> {
+    return this.http.get<EstadoLegalUsuario>(`${environment.apiUrl}/legal/estado`);
+  }
+
+  aceptarDocumentosLegales(versionTerminos?: number | null, versionPrivacidad?: number | null): Observable<EstadoLegalUsuario> {
+    return this.http.post<EstadoLegalUsuario>(`${environment.apiUrl}/legal/aceptar`, {
+      versionTerminos: versionTerminos ?? null,
+      versionPrivacidad: versionPrivacidad ?? null,
+    });
+  }
+
+  obtenerHistorialLegalAdmin(): Observable<DocumentoLegal[]> {
+    return this.http.get<DocumentoLegal[]>(`${this.baseUrl}/admin/legal`);
+  }
+
+  publicarDocumentoLegal(tipo: TipoDocumentoLegal, req: DocumentoLegalRequest): Observable<DocumentoLegal> {
+    return this.http.put<DocumentoLegal>(`${this.baseUrl}/admin/legal/${tipo}`, req);
   }
 }

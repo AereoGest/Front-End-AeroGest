@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ConversacionSoporteDetalle,
@@ -32,12 +32,14 @@ export interface MensajeChatIaUi {
 })
 export class Soporte implements OnInit, OnDestroy {
   private readonly soporteService = inject(SoporteService);
+  private readonly route = inject(ActivatedRoute);
   protected readonly auth = inject(Auth);
   protected readonly i18n = inject(I18nService);
 
   protected readonly tabActiva = signal<'faqs' | 'ia' | 'humano'>('faqs');
+  protected readonly puedeReabrir = computed(() => this.auth.esEmpleado() || this.auth.esAdmin());
 
-  // ── FAQs (BDD) ──
+  // ── FAQs ──
   protected readonly faqs = signal<SoporteFaq[]>([]);
   protected readonly cargandoFaqs = signal(false);
   protected readonly busquedaFaq = signal('');
@@ -62,11 +64,12 @@ export class Soporte implements OnInit, OnDestroy {
     });
   });
 
-  // ── Asistente IA (OpenRouter + contexto público) ──
+  // ── Asistente virtual ──
   protected readonly mensajesIa = signal<MensajeChatIaUi[]>([]);
   protected readonly inputIa = signal('');
   protected readonly enviandoIa = signal(false);
   protected readonly sugerenciasIa = signal<string[]>([]);
+  protected readonly errorIa = signal<string | null>(null);
 
   // ── Chat humano con staff ──
   protected readonly conversaciones = signal<ConversacionSoporteResumen[]>([]);
@@ -80,6 +83,7 @@ export class Soporte implements OnInit, OnDestroy {
   protected readonly enviandoMensaje = signal(false);
   protected readonly errorHumano = signal<string | null>(null);
 
+  private ticketPendienteId: number | null = null;
   private pollTimer?: ReturnType<typeof setInterval>;
 
   ngOnInit(): void {
@@ -90,7 +94,19 @@ export class Soporte implements OnInit, OnDestroy {
         contenido: this.i18n.t('support.aiWelcome'),
       },
     ]);
-    if (this.auth.usuarioAutenticado()) {
+
+    const params = this.route.snapshot.queryParamMap;
+    const tabParam = params.get('tab');
+    const ticketParam = Number(params.get('ticket'));
+    if (Number.isInteger(ticketParam) && ticketParam > 0) {
+      this.ticketPendienteId = ticketParam;
+    }
+
+    if (tabParam === 'humano' || tabParam === 'ia' || tabParam === 'faqs') {
+      this.seleccionarTab(tabParam);
+    } else if (this.ticketPendienteId) {
+      this.seleccionarTab('humano');
+    } else if (this.auth.usuarioAutenticado()) {
       this.cargarMisConversaciones();
     }
   }
@@ -121,17 +137,34 @@ export class Soporte implements OnInit, OnDestroy {
       .add(() => this.cargandoFaqs.set(false));
   }
 
-  // ── Asistente IA ──
+  // ── Asistente virtual ──
+  protected onInputIa(valor: string): void {
+    this.inputIa.set(valor);
+    if (this.errorIa()) this.errorIa.set(null);
+  }
+
   protected enviarPreguntaIa(textoOpcional?: string): void {
     const texto = (textoOpcional ?? this.inputIa()).trim();
-    if (!texto || this.enviandoIa()) return;
+    if (this.enviandoIa()) return;
+    if (texto.length < 3) {
+      this.errorIa.set(this.i18n.t('support.errMinLength', { min: 3 }));
+      return;
+    }
+    if (texto.length > 1000) {
+      this.errorIa.set(this.i18n.t('support.errMaxLength', { max: 1000 }));
+      return;
+    }
+
+    this.errorIa.set(null);
 
     const historial: TurnoHistorialIa[] = this.mensajesIa()
       .slice(-8)
       .map((m) => ({ rol: m.rol, contenido: m.contenido }));
 
     this.mensajesIa.update((lista) => [...lista, { rol: 'user', contenido: texto }]);
-    this.inputIa.set('');
+    if (!textoOpcional) {
+      this.inputIa.set('');
+    }
     this.enviandoIa.set(true);
 
     this.soporteService
@@ -173,8 +206,12 @@ export class Soporte implements OnInit, OnDestroy {
       .subscribe({
         next: (lista) => {
           this.conversaciones.set(lista ?? []);
+          const pendiente = this.ticketPendienteId;
           const activaId = this.conversacionActiva()?.id;
-          if (activaId) {
+          if (pendiente) {
+            this.ticketPendienteId = null;
+            this.abrirConversacion(pendiente);
+          } else if (activaId) {
             this.abrirConversacion(activaId, true);
           } else if (lista?.length && !this.mostrandoNueva()) {
             this.abrirConversacion(lista[0].id);
@@ -215,6 +252,14 @@ export class Soporte implements OnInit, OnDestroy {
       this.errorHumano.set(this.i18n.t('support.errRequired'));
       return;
     }
+    if (asunto.length < 5 || asunto.length > 200) {
+      this.errorHumano.set(this.i18n.t('support.errSubjectMin'));
+      return;
+    }
+    if (mensajeInicial.length < 10 || mensajeInicial.length > 2000) {
+      this.errorHumano.set(this.i18n.t('support.errMsgMin'));
+      return;
+    }
 
     this.errorHumano.set(null);
     this.creandoConversacion.set(true);
@@ -238,7 +283,12 @@ export class Soporte implements OnInit, OnDestroy {
   protected enviarRespuestaUsuario(): void {
     const conv = this.conversacionActiva();
     const texto = this.respuestaUsuario().trim();
-    if (!conv || !texto || this.enviandoMensaje() || conv.estado === 'CERRADA') return;
+    if (!conv || this.enviandoMensaje() || conv.estado === 'CERRADA') return;
+
+    if (texto.length < 2 || texto.length > 2000) {
+      this.errorHumano.set(this.i18n.t('support.errReplyMin'));
+      return;
+    }
 
     this.errorHumano.set(null);
     this.enviandoMensaje.set(true);
@@ -261,6 +311,9 @@ export class Soporte implements OnInit, OnDestroy {
   protected alternarCierreConversacion(): void {
     const conv = this.conversacionActiva();
     if (!conv) return;
+    // Un usuario común nunca puede reabrir un ticket cerrado.
+    if (conv.estado === 'CERRADA' && !this.puedeReabrir()) return;
+
     const nuevoEstado: EstadoConversacionSoporte = conv.estado === 'CERRADA' ? 'ABIERTA' : 'CERRADA';
     this.soporteService.cambiarEstadoConversacion(conv.id, nuevoEstado).subscribe({
       next: () => {
@@ -277,6 +330,10 @@ export class Soporte implements OnInit, OnDestroy {
     if (estado === 'EN_ATENCION') return 'support.statusInProgress';
     if (estado === 'CERRADA') return 'support.statusClosed';
     return 'support.statusOpen';
+  }
+
+  protected esProveedorAsistente(proveedor?: string): boolean {
+    return proveedor === 'ASISTENTE_IA' || proveedor === 'OPENROUTER';
   }
 
   private iniciarPolling(): void {

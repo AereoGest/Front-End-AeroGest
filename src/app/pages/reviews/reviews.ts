@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { httpResource } from '@angular/common/http';
 import { form, FormField, max, maxLength, min, required } from '@angular/forms/signals';
 import { ReviewsService } from '../../services/reviews-service';
@@ -10,6 +10,8 @@ import { Orden } from '../../Models/Orden';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { I18nService } from '../../services/i18n';
 import { Auth } from '../../services/auth';
+import { webpCloudinaryUrl } from '../../utils/validaciones.util';
+import { formatearFechaArg } from '../../utils/fechas.util';
 
 type ClaveTraduccion = Parameters<I18nService['t']>[0];
 type ParamsTraduccion = Parameters<I18nService['t']>[1];
@@ -24,26 +26,83 @@ interface MensajeError {
   selector: 'app-reviews',
   styleUrl: './reviews.css',
   templateUrl: './reviews.html',
-  host: { '(document:keydown.escape)': 'onEscape()'},
+  host: {
+    '(document:keydown.escape)': 'onEscape()',
+    '(document:keydown.arrowleft)': 'onArrowLeft()',
+    '(document:keydown.arrowright)': 'onArrowRight()',
+  },
 })
-export class Reviews {
+export class Reviews implements OnDestroy {
   private service = inject(ReviewsService);
   private api = environment.apiUrl
-  private readonly i18n = inject(I18nService);
+  protected readonly i18n = inject(I18nService);
   private readonly auth = inject(Auth); 
 
   readonly maxFotos = 5;
   readonly maxBytes = 5 * 1024 * 1024;
+  private readonly tiposPermitidos = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
 
   // ===== Datos =====
   destinos = httpResource<Destino[]>(() => `${this.api}/reviews/destinos`);
-  misDestinosRes = httpResource<DestinoViajado[]>(() => `${this.api}/reviews/mis-destinos-viajados`);
+  misDestinosRes = httpResource<DestinoViajado[]>(() =>
+    this.auth.usuarioAutenticado() ? `${this.api}/reviews/mis-destinos-viajados` : undefined
+  );
   reviewsRes = httpResource<Review[]>(() => `${this.api}/reviews/todas`);
 
   todosDestinos = computed(() => (this.destinos.hasValue() ? this.destinos.value() : []));
   misDestinos = computed(() => (this.misDestinosRes.hasValue() ? this.misDestinosRes.value() : []));
-  // Sin sesión el endpoint da 401: el botón "Subí tu opinión" no se muestra
-  puedeOpinar = computed(() => this.misDestinosRes.hasValue());
+  // Sin sesión no consulta el endpoint protegido ni muestra el botón "Subí tu opinión"
+  puedeOpinar = computed(() => this.auth.usuarioAutenticado() && this.misDestinosRes.hasValue());
+
+  // ===== Visor integrado de imágenes (Lightbox) =====
+  lightboxFotos = signal<string[]>([]);
+  lightboxIndice = signal(0);
+  lightboxAbierto = computed(() => this.lightboxFotos().length > 0);
+  lightboxFotoActual = computed(() => {
+    const lista = this.lightboxFotos();
+    const idx = this.lightboxIndice();
+    return lista[idx] ? webpCloudinaryUrl(lista[idx]) : '';
+  });
+
+  ngOnDestroy(): void {
+    this.previews().forEach(url => URL.revokeObjectURL(url));
+    clearTimeout(this.toastTimer);
+  }
+
+  webpUrl(url: string): string {
+    return webpCloudinaryUrl(url);
+  }
+
+  abrirLightbox(fotos: string[], indice: number): void {
+    if (!fotos?.length) return;
+    this.lightboxFotos.set(fotos);
+    this.lightboxIndice.set(Math.max(0, Math.min(indice, fotos.length - 1)));
+  }
+
+  cerrarLightbox(): void {
+    this.lightboxFotos.set([]);
+    this.lightboxIndice.set(0);
+  }
+
+  lightboxAnterior(): void {
+    const total = this.lightboxFotos().length;
+    if (total <= 1) return;
+    this.lightboxIndice.update(i => (i - 1 + total) % total);
+  }
+
+  lightboxSiguiente(): void {
+    const total = this.lightboxFotos().length;
+    if (total <= 1) return;
+    this.lightboxIndice.update(i => (i + 1) % total);
+  }
+
+  onArrowLeft(): void {
+    if (this.lightboxAbierto()) this.lightboxAnterior();
+  }
+
+  onArrowRight(): void {
+    if (this.lightboxAbierto()) this.lightboxSiguiente();
+  }
 
   // ===== Orden =====
   readonly opcionesOrden: { valor: Orden; clave: ClaveTraduccion }[] = [
@@ -191,18 +250,24 @@ export class Reviews {
     input.value = ''; // permite volver a elegir el mismo archivo
 
     const actuales = this.fotos();
+    const tipoInvalido = nuevas.some(n => !this.tiposPermitidos.has((n.type || '').toLowerCase()));
+    const tamanoInvalido = nuevas.some(n => n.size > this.maxBytes);
+
     const validas = nuevas.filter(n =>
+      this.tiposPermitidos.has((n.type || '').toLowerCase()) &&
       n.size <= this.maxBytes &&
       !actuales.some(a => a.name === n.name && a.size === n.size && a.lastModified === n.lastModified)
     );
 
     const total = [...actuales, ...validas];
     this.error.set(
-      nuevas.some(n => n.size > this.maxBytes)
-        ? { clave: 'reviews.errorPhotoSize' }
-        : total.length > this.maxFotos
-          ? { clave: 'reviews.errorMaxPhotos', params: { max: this.maxFotos } }
-          : null
+      tipoInvalido
+        ? { clave: 'reviews.errorPhotoType' }
+        : tamanoInvalido
+          ? { clave: 'reviews.errorPhotoSize' }
+          : total.length > this.maxFotos
+            ? { clave: 'reviews.errorMaxPhotos', params: { max: this.maxFotos } }
+            : null
     );
 
     this.fotos.set(total.slice(0, this.maxFotos));
@@ -223,11 +288,17 @@ export class Reviews {
     const destino = this.destinoElegido();
     if (!destino || this.enviando() || this.reviewForm().invalid()) return;
 
+    const { puntuacion, comentario } = this.model();
+    const comentarioLimpio = (comentario ?? '').trim();
+    if (comentarioLimpio.length > 0 && comentarioLimpio.length < 5) {
+      this.error.set({ clave: 'reviews.errorCommentMin' });
+      return;
+    }
+
     this.enviando.set(true);
     this.error.set(null);
 
-    const { puntuacion, comentario } = this.model();
-    this.service.crear(destino.id, puntuacion, comentario, this.fotos()).subscribe({
+    this.service.crear(destino.id, puntuacion, comentarioLimpio, this.fotos()).subscribe({
       next: () => {
         this.cerrarPanel();
         this.reviewsRes.reload();
@@ -249,7 +320,7 @@ export class Reviews {
   }
 
   formatearFecha(iso: string) {
-    return new Date(iso).toLocaleDateString(this.i18n.t('common.dateLocale'));
+    return formatearFechaArg(iso);
   }
 
   etiquetaEstrellas(n: number) {
@@ -368,7 +439,8 @@ export class Reviews {
   }
 
   onEscape() {
-    if (this.reviewAEliminar()) this.cancelarEliminar();
+    if (this.lightboxAbierto()) this.cerrarLightbox();
+    else if (this.reviewAEliminar()) this.cancelarEliminar();
     else if (this.reviewEditando()) this.cerrarEdicion();
     else this.cerrarPanel();
   }

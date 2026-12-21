@@ -99,7 +99,12 @@ export class SoporteStaff implements OnInit, OnDestroy {
   protected responder(): void {
     const conv = this.conversacionActiva();
     const texto = this.respuesta().trim();
-    if (!conv || !texto || this.enviando() || conv.estado === 'CERRADA') return;
+    if (!conv || this.enviando() || conv.estado === 'CERRADA') return;
+
+    if (texto.length < 2 || texto.length > 2000) {
+      this.error.set(this.i18n.t('support.errReplyMin'));
+      return;
+    }
 
     this.error.set(null);
     this.enviando.set(true);

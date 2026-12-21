@@ -94,10 +94,12 @@
 
         @if (r.fotos.length > 0) {
           <div class="review__fotos">
-            @for (url of r.fotos; track url) {
-              <a [href]="url" target="_blank" rel="noopener">
-                <img [src]="url" [alt]="'reviews.photoAlt' | translate" loading="lazy">
-              </a>
+            @for (url of r.fotos; track url; let idx = $index) {
+              <button type="button" class="review__foto-btn"
+                      [attr.aria-label]="'reviews.openPhoto' | translate"
+                      (click)="abrirLightbox(r.fotos, idx)">
+                <img [src]="webpUrl(url)" [alt]="'reviews.photoAlt' | translate" loading="lazy">
+              </button>
             }
           </div>
         }
@@ -214,13 +216,14 @@
             <textarea id="comentario" rows="4"
                       [placeholder]="'reviews.commentPlaceholder' | translate"
                       [formField]="reviewForm.comentario"></textarea>
+            <small class="reviews__hint">{{ model().comentario.trim().length }} / 1000</small>
           </div>
 
           <div class="reviews__upload">
             <label class="btn btn-primary reviews__upload-btn"
                    [class.reviews__upload-btn--disabled]="fotos().length >= maxFotos">
               {{ i18n.t('reviews.addPhotos', { count: fotos().length, max: maxFotos }) }}
-              <input type="file" class="sr-only" accept="image/*" multiple
+              <input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp,image/avif" multiple
                      [disabled]="fotos().length >= maxFotos"
                      (change)="onFotos($event)">
             </label>
@@ -295,7 +298,7 @@
                       [class.edicion__foto--marcada]="fotoMarcada(url)"
                       [attr.aria-pressed]="fotoMarcada(url)"
                       (click)="alternarFoto(url)">
-                <img [src]="url" [alt]="'reviews.photoAlt' | translate">
+                <img [src]="webpUrl(url)" [alt]="'reviews.photoAlt' | translate">
                 @if (fotoMarcada(url)) {
                   <span class="edicion__foto-tag">{{ 'reviews.photoWillBeRemoved' | translate }}</span>
                 }
@@ -351,6 +354,36 @@
         </button>
       </div>
     </div>
+  </div>
+}
+
+<!-- Modal: visor de imágenes integrado (Lightbox) -->
+@if (lightboxAbierto()) {
+  <div class="lightbox-overlay" role="dialog" aria-modal="true"
+       [attr.aria-label]="'reviews.photoAlt' | translate"
+       (click)="cerrarLightbox()">
+    <button type="button" class="lightbox__cerrar"
+            [attr.aria-label]="'reviews.lightboxClose' | translate"
+            (click)="cerrarLightbox()">×</button>
+
+    @if (lightboxFotos().length > 1) {
+      <button type="button" class="lightbox__nav lightbox__nav--prev"
+              [attr.aria-label]="'reviews.lightboxPrev' | translate"
+              (click)="$event.stopPropagation(); lightboxAnterior()">‹</button>
+    }
+
+    <div class="lightbox__contenido" (click)="$event.stopPropagation()">
+      <img class="lightbox__img" [src]="lightboxFotoActual()" [alt]="'reviews.photoAlt' | translate">
+      @if (lightboxFotos().length > 1) {
+        <span class="lightbox__contador">{{ lightboxIndice() + 1 }} / {{ lightboxFotos().length }}</span>
+      }
+    </div>
+
+    @if (lightboxFotos().length > 1) {
+      <button type="button" class="lightbox__nav lightbox__nav--next"
+              [attr.aria-label]="'reviews.lightboxNext' | translate"
+              (click)="$event.stopPropagation(); lightboxSiguiente()">›</button>
+    }
   </div>
 }
 

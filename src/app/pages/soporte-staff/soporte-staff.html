@@ -83,18 +83,18 @@
                 [class.burbuja--staff]="m.tipoRemitente === 'STAFF'"
                 [class.burbuja--user]="m.tipoRemitente === 'USUARIO'"
                 [class.burbuja--sys]="m.tipoRemitente === 'SISTEMA'">
-                <span class="burbuja-meta">{{ m.remitenteNombre }} · {{ m.fechaEnvio | date:'dd/MM HH:mm' }}</span>
+                <span class="burbuja-meta">{{ m.remitenteNombre }} · {{ m.fechaEnvio | date:'dd/MM/yyyy HH:mm' }}</span>
                 <p class="burbuja-texto">{{ m.contenido }}</p>
               </div>
             }
           </div>
 
           @if (conv.estado !== 'CERRADA') {
-            <form class="chat-form" (ngSubmit)="responder()">
-              <input type="text" class="staff-input" name="respuesta" maxlength="2000"
+            <form class="chat-form" (ngSubmit)="responder()" novalidate>
+              <input type="text" class="staff-input" name="respuesta" minlength="2" maxlength="2000"
                 [placeholder]="'supportStaff.replyPlaceholder' | translate"
                 [ngModel]="respuesta()" (ngModelChange)="respuesta.set($event)" />
-              <button type="submit" class="btn btn-dark" [disabled]="enviando() || !respuesta().trim()">
+              <button type="submit" class="btn btn-dark" [disabled]="enviando() || respuesta().trim().length < 2">
                 {{ 'support.send' | translate }}
               </button>
             </form>

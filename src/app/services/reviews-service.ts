@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Service } from '@angular/core';
 import { inject } from '@angular/core';
-import { environment } from '../../environments/environment.production';
+import { environment } from '../../environments/environment';
 import { Review } from '../Models/Review';
 
 @Service()

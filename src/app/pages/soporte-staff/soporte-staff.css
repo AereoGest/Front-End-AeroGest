@@ -3,7 +3,7 @@
 }
 
 .staff-page {
-  padding: 104px 0 80px;
+  padding: clamp(28px, 6vw, 72px) 0 80px;
 }
 
 .staff-header {
@@ -280,5 +280,21 @@
     border-bottom: 1px solid var(--border);
     padding-right: 0;
     padding-bottom: 16px;
+  }
+}
+
+@media (max-width: 540px) {
+  .staff-panel {
+    padding: 16px;
+  }
+  .chat-form {
+    flex-direction: column;
+  }
+  .chat-form .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .burbuja {
+    max-width: 94%;
   }
 }
