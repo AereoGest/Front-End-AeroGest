@@ -1531,7 +1531,7 @@ export const es = {
   'legal.loadError': 'No se pudieron cargar los documentos legales. Intentá nuevamente.',
   'legal.empty': 'Todavía no hay contenido publicado para este documento.',
   'legal.readAllHint': 'Leé ambos documentos hasta el final para habilitar la aceptación.',
-  'legal.markRead': 'Marcar este documento como leído',
+    'legal.nextDocument': 'Seguir con el otro documento',
   'legal.readyToAccept': 'Ya revisaste los documentos vigentes. Podés aceptar para continuar.',
   'legal.acceptAndContinue': 'Aceptar y continuar',
   'legal.viewCurrent': 'Consultar textos vigentes',

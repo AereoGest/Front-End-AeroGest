@@ -69,14 +69,15 @@
 
       <!-- Términos y condiciones -->
       <div class="auth-checkbox">
-        <input
+         <input
           id="terms"
           type="checkbox"
+          aria-labelledby="terms-texto"
           [checked]="terminos()"
-          (change)="alCambiarCheckbox($any($event.target).checked)"
+          (change)="terminos.set($any($event.target).checked)"
         />
 
-        <label for="terms">
+         <span id="terms-texto">
           {{ 'auth.acceptTermsPrefix' | translate }}
           <button type="button" class="link-legal" (click)="abrirModalLegal('TERMINOS_CONDICIONES')">
             {{ 'legal.termsTab' | translate }}
@@ -85,10 +86,10 @@
           <button type="button" class="link-legal" (click)="abrirModalLegal('POLITICA_PRIVACIDAD')">
             {{ 'legal.privacyTab' | translate }}
           </button>
-        </label>
+        </span>
       </div>
 
-      @if ((!terminos() || !leyoDocumentos()) && intentoEnviar()) {
+       @if (!terminos() && intentoEnviar()) {
         <p class="mensaje-error" role="alert">
           {{ 'auth.termsRequired' | translate }}
         </p>

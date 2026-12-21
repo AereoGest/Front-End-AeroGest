@@ -27,13 +27,13 @@ export class ForgotPassword {
 
   formulario = form(this.datos, (path) => {
     required(path.email);
-    maxLength(path.email, 150);
+    maxLength(path.email, 254);
     pattern(path.email, EMAIL_REGEX);
   });
 
   onEmailInput(event: Event): void {
     const input = event.target as HTMLInputElement;
-    const limpio = normalizarEmail(input.value).slice(0, 150);
+    const limpio = normalizarEmail(input.value).slice(0, 254);
     if (input.value !== limpio) input.value = limpio;
     this.datos.set({ email: limpio });
   }

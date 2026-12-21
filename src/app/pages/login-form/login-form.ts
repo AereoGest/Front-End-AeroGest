@@ -38,7 +38,7 @@ export class LoginForm {
 
   loginForm = form(this.datos, path => {
     required(path.email);
-    maxLength(path.email, 150);
+    maxLength(path.email, 254);
     pattern(path.email, EMAIL_REGEX);
     required(path.password);
     maxLength(path.password, 64);
@@ -56,7 +56,7 @@ export class LoginForm {
 
   onEmailInput(event: Event): void {
     const input = event.target as HTMLInputElement;
-    const limpio = normalizarEmail(input.value).slice(0, 150);
+    const limpio = normalizarEmail(input.value).slice(0, 254);
     if (input.value !== limpio) input.value = limpio;
     this.datos.update(d => ({ ...d, email: limpio }));
   }

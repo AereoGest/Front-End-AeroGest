@@ -29,7 +29,7 @@ export class Verify implements OnInit {
   protected readonly mensajeReenvio = signal('');
 
   protected onEmailReenvioInput(valor: string): void {
-    this.emailReenvio.set(normalizarEmail(valor).slice(0, 150));
+    this.emailReenvio.set(normalizarEmail(valor).slice(0, 254));
   }
 
   protected reenviar(): void {
