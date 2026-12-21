@@ -2,6 +2,8 @@ import { EstadoReserva } from './Reserva';
 
 export type SituacionFiscal = 'Consumidor Final' | 'Responsable Inscripto' | 'Monotributista' | 'Exento';
 
+export type PaisFacturacion = 'AR' | 'EXTERIOR';
+
 /** Cuerpo de POST /api/reservas/mis-reservas/{id}/pagar. El token lo genera el SDK de Mercado Pago. */
 export interface PagoRequest {
   token: string;
@@ -12,8 +14,10 @@ export interface PagoRequest {
   payerDocType: string;
   payerDocNumber: string;
   cuil: string;
+  paisFacturacion?: PaisFacturacion;
+  telefono?: string;
   situacionFiscal: SituacionFiscal;
-    /** Millas a canjear como descuento (1 milla = $1). 0 si no se usan. */
+  /** Millas a canjear como descuento (1 milla = $1). 0 si no se usan. */
   millasACanjear: number;
 }
 

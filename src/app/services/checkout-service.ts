@@ -18,6 +18,7 @@ import { Asiento, AsientoService as AsientoDataService } from './asiento';
 import { Auth } from './auth';
 import { DescuentoVuelo } from '../Models/DescuentoVuelo';
 import { DescuentoVueloService } from './descuento-vuelo-service';
+import { calcularMejorDescuentoReserva } from '../utils/descuentos.util';
 
 // Lo que guarda la página de asientos en sessionStorage.
 interface AsientoSeleccionado {
@@ -52,7 +53,7 @@ export interface LineaExtra {
 }
 
 // Problemas del carrito al cargar. El texto de cada caso está en reserva.html.
-export type ErrorCarrito = 'carritoVacio' | 'variosVuelos' | 'itemNoEncontrado';
+export type ErrorCarrito = 'carritoVacio' | 'variosVuelos' | 'itemNoEncontrado' | 'vueloNoDisponible';
 
 const CLAVE_ASIENTOS = 'asientos_seleccionados';
 
@@ -91,12 +92,44 @@ export class CheckoutService {
   // Se guardan los datos con los que se creó: si cambian, se crea una nueva con los datos correctos.
   private reservaPendiente: { id: number; datos: string } | null = null;
 
-  readonly precioUnitarioVuelo = computed(
-    () => this.descuentoVuelo()?.precioConDescuento ?? this.vuelo()?.precioVuelo ?? 0
+  // SCRUM-114 + Auditoría Req 12: calcula el mejor descuento único (promocional del vuelo vs personal interno, sin acumular).
+  readonly aplicaDescuentoPersonal = computed(
+    () => this.auth.esAdmin() || this.auth.esEmpleado()
   );
+
+  readonly tasaDescuentoPersonal = computed(() =>
+    this.aplicaDescuentoPersonal() ? (this.tarifas().tasaDescuentoPersonal ?? 0.4) : 0
+  );
+
+  readonly resultadoDescuento = computed(() =>
+    calcularMejorDescuentoReserva({
+      precioOriginalUnitario: this.vuelo()?.precioVuelo ?? 0,
+      cantidadPasajes: this.pasajeros().length,
+      extras: this.totalExtras(),
+      tasaImpuesto: this.tarifas().tasaImpuesto,
+      tasaServicio: this.tarifas().tasaServicio,
+      promoVigente: this.descuentoVuelo(),
+      esPersonal: this.aplicaDescuentoPersonal(),
+      tasaPersonal: this.tasaDescuentoPersonal(),
+    })
+  );
+
+  readonly tipoDescuentoAplicado = computed(() => this.resultadoDescuento().tipo);
+
+  readonly precioUnitarioVuelo = computed(() => {
+    const base = this.vuelo()?.precioVuelo ?? 0;
+    if (this.resultadoDescuento().tipo === 'PROMOCIONAL' && this.descuentoVuelo()?.precioConDescuento != null) {
+      return this.descuentoVuelo()!.precioConDescuento;
+    }
+    return base;
+  });
 
   readonly tarifaBase = computed(
     () => Math.round(this.precioUnitarioVuelo() * this.pasajeros().length)
+  );
+
+  readonly tarifaBaseOriginal = computed(
+    () => Math.round((this.vuelo()?.precioVuelo ?? 0) * this.pasajeros().length)
   );
 
   readonly lineasExtras = computed(() => {
@@ -145,26 +178,27 @@ export class CheckoutService {
     )
   );
 
-  // SCRUM-114: descuento automático para personal interno (EMPLEADO / ADMIN), validado en el servidor.
-  readonly aplicaDescuentoPersonal = computed(
-    () => this.auth.esAdmin() || this.auth.esEmpleado()
-  );
-
-  readonly tasaDescuentoPersonal = computed(() =>
-    this.aplicaDescuentoPersonal() ? (this.tarifas().tasaDescuentoPersonal ?? 0.4) : 0
-  );
-
   readonly subtotalAntesDescuento = computed(
-    () => this.tarifaBase() + this.totalExtras() + this.impuestos() + this.servicio()
+    () => this.resultadoDescuento().totalSinDescuento
   );
 
   readonly descuentoPersonal = computed(() =>
-    Math.round(this.subtotalAntesDescuento() * this.tasaDescuentoPersonal())
+    this.resultadoDescuento().montoDescuentoPersonal
   );
 
-  readonly total = computed(() =>
-    Math.max(0, this.subtotalAntesDescuento() - this.descuentoPersonal())
+  readonly porcentajeDescuentoPersonal = computed(() =>
+    this.resultadoDescuento().porcentajePersonal
   );
+
+  readonly descuentoPromocional = computed(() =>
+    this.resultadoDescuento().montoDescuentoPromocional
+  );
+
+  readonly porcentajeDescuentoPromocional = computed(() =>
+    this.resultadoDescuento().porcentajePromocional
+  );
+
+  readonly total = computed(() => this.resultadoDescuento().totalFinal);
 
   readonly asientosTexto = computed(() => {
     const asientos = this.pasajeros()
@@ -266,6 +300,9 @@ export class CheckoutService {
 
         return this.vueloService.obtenerPorId(item.vueloId).pipe(
           switchMap((vuelo) => {
+            if (item.disponible === false || (vuelo.estado !== 'PROGRAMADO' && vuelo.estado !== 'REPROGRAMADO')) {
+              return of<ErrorCarrito>('vueloNoDisponible');
+            }
             this.vuelo.set(vuelo);
             return forkJoin({
               asientosVuelo: this.asientoDataService.obtenerPorVuelo(item.vueloId).pipe(

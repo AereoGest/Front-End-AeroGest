@@ -74,7 +74,71 @@ export interface TurnoHistorialIa {
 
 export interface SoporteIaChatResponse {
   respuesta: string;
-  proveedor: 'OPENROUTER' | 'ASISTENTE_LOCAL' | string;
+  proveedor: 'ASISTENTE_IA' | 'ASISTENTE_LOCAL' | string;
   sugerirSoporteHumano: boolean;
   sugerencias: string[];
+}
+
+export type EstadoClaveIa =
+  | 'OPERATIVA'
+  | 'RATE_LIMITED'
+  | 'SIN_CREDITOS'
+  | 'INVALIDA'
+  | 'ERROR'
+  | 'DESHABILITADA';
+
+export interface OpenRouterApiKey {
+  id: number;
+  etiqueta: string;
+  claveEnmascarada: string;
+  activa: boolean;
+  prioridad: number;
+  estado: EstadoClaveIa;
+  ultimoError: string | null;
+  ultimoUso: string | null;
+  ultimoErrorFecha: string | null;
+  cooldownHasta: string | null;
+  totalExitos: number;
+  totalErrores: number;
+  fechaCreacion: string;
+  fechaActualizacion: string | null;
+}
+
+export interface OpenRouterApiKeyRequest {
+  etiqueta: string;
+  apiKey?: string;
+  prioridad?: number;
+  activa?: boolean;
+}
+
+export type TipoDocumentoLegal = 'TERMINOS_CONDICIONES' | 'POLITICA_PRIVACIDAD';
+
+export interface DocumentoLegal {
+  id: number;
+  tipo: TipoDocumentoLegal;
+  version: number;
+  titulo: string;
+  contenido: string;
+  activo: boolean;
+  fechaPublicacion: string;
+  actualizadoPor: string | null;
+}
+
+export interface DocumentoLegalRequest {
+  titulo: string;
+  contenido: string;
+}
+
+export interface AceptacionLegalItem {
+  tipo: TipoDocumentoLegal;
+  versionAceptada: number | null;
+  versionVigente: number;
+  fechaAceptacion: string | null;
+  actualizada: boolean;
+}
+
+export interface EstadoLegalUsuario {
+  alDia: boolean;
+  aceptaciones: AceptacionLegalItem[];
+  pendientes: DocumentoLegal[];
 }

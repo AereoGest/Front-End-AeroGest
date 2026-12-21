@@ -6,6 +6,22 @@
   [style.left.px]="left()"
   (mousedown)="$event.stopPropagation()">
 
+  <div class="ag-datepicker__manual">
+    <input
+      type="text"
+      class="ag-datepicker__manual-input"
+      placeholder="DD/MM/AAAA"
+      inputmode="numeric"
+      maxlength="10"
+      [attr.aria-label]="'datePicker.manualLabel' | translate"
+      [value]="textoManual()"
+      (input)="onEntradaManual($any($event.target).value)"
+      (keydown.enter)="$event.preventDefault(); confirmarManual()" />
+    @if (errorManual()) {
+      <small class="ag-datepicker__manual-error" role="alert">{{ errorManual() }}</small>
+    }
+  </div>
+
   <header class="ag-datepicker__header">
     <button
       type="button"

@@ -12,9 +12,16 @@ export interface AlertaPrecio {
   escala: boolean;
   estadoVuelo: string;
   precioActual: number;
+  precioOriginal?: number | null;
+  porcentajeDescuento?: number | null;
+  tipoDescuento?: string | null;
+  descripcionDescuento?: string | null;
   precioReferencia: number;
   precioObjetivo: number | null;
   diferenciaPrecio: number;
+  disponible?: boolean;
+  motivoNoDisponible?: string | null;
+  asientosDisponibles?: number | null;
   activa: boolean;
   fechaCreacion: string;
   fechaActualizacion: string | null;

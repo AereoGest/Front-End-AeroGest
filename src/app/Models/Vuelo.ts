@@ -19,6 +19,21 @@ export interface Vuelo {
   asientosPrimera?: number | null;
   asientosEjecutiva?: number | null;
   asientosEconomica?: number | null;
+  duracionMinutos?: number | null;
+}
+
+export interface VueloAlternativo {
+  id: number;
+  ruta: string;
+  fechaSalida: string;
+  horaSalida: string;
+  fechaLlegada: string;
+  horaLlegada: string;
+  precioOriginal: number;
+  precioFinal: number;
+  porcentajeDescuento: number;
+  escala: boolean;
+  asientosDisponibles: number;
 }
 
 /** Respuesta de GET /api/vuelos/{id}/impacto-cancelacion: qué pasa con los clientes si se cancela el vuelo. */

@@ -2,14 +2,16 @@ import { Directive, ElementRef, HostListener, inject, input } from '@angular/cor
 
 /**
  * Qué caracteres acepta el campo:
- * - letras:  letras (con tildes), espacios y . ' ( ) -   → nombres de ciudades, aeropuertos, etc.
- * - entero:  solo dígitos                               → cantidades (asientos)
- * - decimal: dígitos y un separador decimal             → montos (precio)
+ * - letras:  letras (con tildes/diéresis), espacios y . ' ( ) -   → nombres de aeropuertos, etc.
+ * - ciudad:  letras (con tildes/diéresis), espacios y . ' -       → búsqueda de ciudades/orígenes
+ * - entero:  solo dígitos                                         → cantidades (asientos, pasajeros)
+ * - decimal: dígitos y un separador decimal                       → montos (precio, capacidad bodega)
  */
-export type FiltroEntrada = 'letras' | 'entero' | 'decimal';
+export type FiltroEntrada = 'letras' | 'ciudad' | 'entero' | 'decimal';
 
 const CARACTER_PERMITIDO: Record<FiltroEntrada, RegExp> = {
   letras: /[\p{L}\p{M}\s.'()-]/u,
+  ciudad: /[\p{L}\p{M}\s.'-]/u,
   entero: /\d/,
   decimal: /[\d.,]/,
 };
@@ -51,16 +53,21 @@ export class FiltroEntradaDirective {
     if (e.data && !this.esPermitido(e.data)) e.preventDefault();
   }
 
-  /** Al pegar, se queda solo con los caracteres válidos. */
+  /** Al pegar, se queda solo con los caracteres válidos (incluyendo inputs type="number"). */
   @HostListener('paste', ['$event'])
   onPaste(e: ClipboardEvent): void {
     const pegado = e.clipboardData?.getData('text') ?? '';
     if (this.esPermitido(pegado)) return;
     e.preventDefault();
 
-    const limpio = this.limpiar(pegado);
-    // Los campos numéricos no permiten insertar en la posición del cursor: se descarta el pegado
-    if (!limpio || this.el.type === 'number') return;
+    const limpio = this.corregir(pegado);
+    if (!limpio) return;
+
+    if (this.el.type === 'number') {
+      this.el.value = limpio;
+      this.el.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
 
     const inicio = this.el.selectionStart ?? this.el.value.length;
     const fin = this.el.selectionEnd ?? inicio;
@@ -88,7 +95,7 @@ export class FiltroEntradaDirective {
   private corregir(valor: string): string {
     const tipo = this.appFiltroEntrada();
     let v = this.limpiar(valor);
-    if (tipo === 'letras') return v;
+    if (tipo === 'letras' || tipo === 'ciudad') return v;
 
     const maxDigitos = this.maxDigitos();
     if (tipo === 'entero') {

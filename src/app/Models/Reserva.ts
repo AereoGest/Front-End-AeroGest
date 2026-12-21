@@ -79,6 +79,11 @@ export interface Reserva {
   millasGanadas?: number | null;
   /** Millas que se usaron para pagar parte de la reserva (SCRUM-58). */
   millasCanjeadas?: number | null;
+  porcentajeDescuentoPersonal?: number | null;
+  montoDescuentoPersonal?: number | null;
+  porcentajeDescuentoPromocional?: number | null;
+  montoDescuentoPromocional?: number | null;
+  descripcionDescuentoPromocional?: string | null;
   pasajes?: PasajeReserva[];
 }
 

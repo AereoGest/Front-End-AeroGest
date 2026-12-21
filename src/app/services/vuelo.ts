@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { CapacidadCargaVuelo, EstimacionDuracionVuelo, ImpactoCancelacion, ValidacionVuelo, Vuelo, VueloRequest } from '../Models/Vuelo';
+import { CapacidadCargaVuelo, EstimacionDuracionVuelo, ImpactoCancelacion, ValidacionVuelo, Vuelo, VueloAlternativo, VueloRequest } from '../Models/Vuelo';
 import { Aeropuerto } from '../Models/Aeropuerto';
 import { Avion } from '../Models/Avion';
 import { FiltroVuelos } from '../Models/FiltroVuelos';
@@ -25,6 +25,11 @@ export class VueloService {
 
   obtenerPorId(id: number): Observable<Vuelo> {
     return this.http.get<Vuelo>(`${this.baseUrl}/${id}`);
+  }
+
+  obtenerAlternativos(id: number, limite = 3): Observable<VueloAlternativo[]> {
+    const params = new HttpParams().set('limite', limite);
+    return this.http.get<VueloAlternativo[]>(`${this.baseUrl}/${id}/alternativos`, { params });
   }
 
   /** Alta de vuelo (solo ADMIN). */

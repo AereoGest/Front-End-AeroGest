@@ -21,6 +21,7 @@ export interface Perfil {
   totpEnabled?: boolean;
   isVerified: boolean;
   role: Rol;
+  requiereAceptacionLegal?: boolean;
 }
 
 export interface TotpSetupResponse {

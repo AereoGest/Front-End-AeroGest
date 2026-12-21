@@ -1,8 +1,10 @@
 import {
+  AfterViewInit,
   ApplicationRef,
   Component,
   ComponentRef,
   Directive,
+  DoCheck,
   ElementRef,
   EnvironmentInjector,
   HostListener,
@@ -16,6 +18,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { I18nService } from '../../services/i18n';
+import { ddMmAaaaAIso, formatearFechaArg } from '../../utils/fechas.util';
 
 export interface CeldaDia {
   fechaIso: string;
@@ -41,6 +44,8 @@ export class DatePickerPopover {
   protected readonly i18n = inject(I18nService);
 
   readonly valorSeleccionado = signal('');
+  readonly textoManual = signal('');
+  readonly errorManual = signal('');
   readonly min = signal('');
   readonly max = signal('');
   readonly anioVista = signal(new Date().getFullYear());
@@ -163,6 +168,8 @@ export class DatePickerPopover {
 
   sincronizarDesdeValor(valorIso: string, minIso: string, maxIso: string): void {
     this.valorSeleccionado.set(valorIso);
+    this.textoManual.set(valorIso && /^\d{4}-\d{2}-\d{2}$/.test(valorIso) ? formatearFechaArg(valorIso) : '');
+    this.errorManual.set('');
     this.min.set(minIso);
     this.max.set(maxIso);
 
@@ -204,7 +211,55 @@ export class DatePickerPopover {
     this.onElegirFecha?.(this.hoyIso);
   }
 
+  protected onEntradaManual(valor: string): void {
+    const digitos = (valor ?? '').replace(/\D/g, '').slice(0, 8);
+    let formateado = digitos;
+    if (digitos.length > 4) {
+      formateado = `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
+    } else if (digitos.length > 2) {
+      formateado = `${digitos.slice(0, 2)}/${digitos.slice(2)}`;
+    }
+    this.textoManual.set(formateado);
+    this.errorManual.set('');
+
+    if (formateado.length === 10) {
+      const iso = ddMmAaaaAIso(formateado);
+      if (!iso) {
+        this.errorManual.set(this.i18n.t('datePicker.invalidDate'));
+        return;
+      }
+      if (this.estaFueraDeRango(iso)) {
+        this.errorManual.set(this.i18n.t('datePicker.outOfRange'));
+        return;
+      }
+      this.valorSeleccionado.set(iso);
+      this.anioVista.set(Number(iso.slice(0, 4)));
+      this.mesVista.set(Number(iso.slice(5, 7)) - 1);
+      this.onElegirFecha?.(iso);
+    }
+  }
+
+  protected confirmarManual(): void {
+    const texto = this.textoManual().trim();
+    if (!texto) {
+      this.limpiar();
+      return;
+    }
+    const iso = ddMmAaaaAIso(texto);
+    if (!iso) {
+      this.errorManual.set(this.i18n.t('datePicker.invalidDate'));
+      return;
+    }
+    if (this.estaFueraDeRango(iso)) {
+      this.errorManual.set(this.i18n.t('datePicker.outOfRange'));
+      return;
+    }
+    this.onElegirFecha?.(iso);
+  }
+
   protected limpiar(): void {
+    this.textoManual.set('');
+    this.errorManual.set('');
     this.onElegirFecha?.('');
   }
 
@@ -226,12 +281,74 @@ export class DatePickerPopover {
   selector: 'input[type="date"]',
   standalone: true,
 })
-export class DatePickerDirective implements OnDestroy {
+export class DatePickerDirective implements AfterViewInit, DoCheck, OnDestroy {
   private readonly el = inject<ElementRef<HTMLInputElement>>(ElementRef);
   private readonly appRef = inject(ApplicationRef);
   private readonly injector = inject(EnvironmentInjector);
 
   private popoverRef: ComponentRef<DatePickerPopover> | null = null;
+  private displayEl: HTMLSpanElement | null = null;
+  private resizeObserver: ResizeObserver | null = null;
+  private ultimoValorMostrado = '__init__';
+
+  ngAfterViewInit(): void {
+    const input = this.el.nativeElement;
+    input.classList.add('ag-date-unified');
+    const parent = input.parentElement;
+    if (!parent) return;
+
+    if (typeof window !== 'undefined' && getComputedStyle(parent).position === 'static') {
+      parent.style.position = 'relative';
+    }
+
+    const span = document.createElement('span');
+    span.className = 'ag-date-display';
+    span.setAttribute('aria-hidden', 'true');
+    parent.appendChild(span);
+    this.displayEl = span;
+
+    this.sincronizarOverlay();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.posicionarOverlay());
+      this.resizeObserver.observe(input);
+    }
+  }
+
+  ngDoCheck(): void {
+    this.sincronizarOverlay();
+  }
+
+  private sincronizarOverlay(): void {
+    if (!this.displayEl) return;
+    const input = this.el.nativeElement;
+    const val = input.value ?? '';
+    if (val !== this.ultimoValorMostrado) {
+      this.ultimoValorMostrado = val;
+      if (val && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
+        this.displayEl.textContent = formatearFechaArg(val);
+        this.displayEl.classList.remove('is-placeholder');
+      } else {
+        this.displayEl.textContent = 'DD/MM/AAAA';
+        this.displayEl.classList.add('is-placeholder');
+      }
+    }
+    this.posicionarOverlay();
+  }
+
+  private posicionarOverlay(): void {
+    if (!this.displayEl) return;
+    const input = this.el.nativeElement;
+    const style = typeof window !== 'undefined' ? getComputedStyle(input) : null;
+    this.displayEl.style.left = `${input.offsetLeft}px`;
+    this.displayEl.style.top = `${input.offsetTop}px`;
+    this.displayEl.style.width = `${Math.max(0, input.offsetWidth - 32)}px`;
+    this.displayEl.style.height = `${input.offsetHeight}px`;
+    if (style) {
+      this.displayEl.style.paddingLeft = style.paddingLeft;
+      this.displayEl.style.fontSize = style.fontSize;
+    }
+  }
 
   private readonly onDocMouseDown = (event: MouseEvent) => {
     if (!this.popoverRef) return;
@@ -293,6 +410,7 @@ export class DatePickerDirective implements OnDestroy {
 
   @HostListener('input')
   onInput(): void {
+    this.sincronizarOverlay();
     if (this.popoverRef) {
       const input = this.el.nativeElement;
       this.popoverRef.instance.sincronizarDesdeValor(input.value, input.min, input.max);
@@ -346,6 +464,7 @@ export class DatePickerDirective implements OnDestroy {
   private aplicarValor(nuevoValor: string): void {
     const input = this.el.nativeElement;
     input.value = nuevoValor;
+    this.sincronizarOverlay();
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
   }
@@ -375,5 +494,8 @@ export class DatePickerDirective implements OnDestroy {
 
   ngOnDestroy(): void {
     this.cerrarPopover();
+    this.resizeObserver?.disconnect();
+    this.displayEl?.remove();
+    this.displayEl = null;
   }
 }
