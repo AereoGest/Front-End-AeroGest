@@ -172,7 +172,7 @@
                   id="switch-2fa-email"
                   [checked]="perfil()?.twoFactorEnabled ?? false"
                   [disabled]="cargando() || guardando2FA()"
-                  (change)="toggleDosFactores()" />
+                  (change)="toggleDosFactores($event)" />
                 <span class="slider round"></span>
               </label>
             </div>
@@ -199,7 +199,7 @@
                   id="switch-2fa-app"
                   [checked]="perfil()?.totpEnabled ?? false"
                   [disabled]="cargando() || guardandoTotp()"
-                  (change)="toggleTotp()" />
+                  (change)="toggleTotp($event)" />
                 <span class="slider round"></span>
               </label>
             </div>
@@ -221,7 +221,7 @@
             <p class="totp-instructions">{{ 'settings.totpModalSubtitle' | translate }}</p>
 
             <div class="totp-qr-wrapper">
-              <img [src]="totpSetupData()!.qrCodeUrl" alt="Código QR de autenticación TOTP" class="totp-qr-img" />
+              <img [src]="totpSetupData()!.qrCodeUrl" [alt]="'settings.totpQrAlt' | translate" class="totp-qr-img" />
             </div>
 
             <div class="totp-manual-box">
@@ -244,7 +244,7 @@
                 class="totp-code-input"
                 [placeholder]="'settings.totpCodePlaceholder' | translate"
                 [value]="codigoTotp()"
-                (input)="codigoTotp.set($any($event.target).value)"
+                (input)="onCodigoTotpInput($event)"
                 (keydown.enter)="confirmarYActivarTotp()"
                 autocomplete="one-time-code"
               />

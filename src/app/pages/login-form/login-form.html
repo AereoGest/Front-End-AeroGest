@@ -25,7 +25,7 @@
       </div>
 
       @if (!paso2FA()) {
-        <form class="auth-form" (submit)="iniciarSesion($event)">
+        <form class="auth-form" (submit)="iniciarSesion($event)" novalidate>
 
           <div class="form-group">
             <label for="login-email">{{ 'auth.email' | translate }}</label>
@@ -37,6 +37,7 @@
               [placeholder]="'auth.emailPlaceholder' | translate"
               autocomplete="email"
               [formField]="loginForm.email"
+              (input)="onEmailInput($event)"
             />
 
             @if (
@@ -47,7 +48,7 @@
                 <p class="mensaje-error">
                   @if (error.kind === 'required') {
                     {{ 'auth.emailRequired' | translate }}
-                  } @else if (error.kind === 'email') {
+                  } @else if (error.kind === 'pattern' || error.kind === 'email') {
                     {{ 'auth.emailInvalid' | translate }}
                   }
                 </p>
@@ -110,7 +111,7 @@
 
         </form>
       } @else {
-        <form class="auth-form" (submit)="verificarCodigo($event)">
+        <form class="auth-form" (submit)="verificarCodigo($event)" novalidate>
 
           <div class="form-group">
             <label for="login-2fa">{{ 'auth.verificationCode' | translate }}</label>
@@ -118,10 +119,12 @@
             <input
               id="login-2fa"
               type="text"
+              inputmode="numeric"
               class="form-control"
               [placeholder]="'auth.codePlaceholder' | translate"
               autocomplete="one-time-code"
               [formField]="form2FA.code"
+              (input)="onCodigo2FAInput($event)"
             />
 
             @if (
@@ -129,7 +132,7 @@
               form2FA.code().invalid()
             ) {
               <p class="mensaje-error">
-                {{ 'auth.codeRequired' | translate }}
+                {{ (datos2FA().code ? 'settings.totpInvalidCode' : 'auth.codeRequired') | translate }}
               </p>
             }
           </div>

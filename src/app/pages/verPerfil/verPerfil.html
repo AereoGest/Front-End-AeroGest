@@ -64,6 +64,7 @@
       <form class="profile-form" (submit)="guardar($event)" novalidate>
         <div class="field">
           <input id="p-nombre" type="text" class="field-input" placeholder=" " autocomplete="given-name"
+            (input)="limpiarNombre('nombre', $event)"
             [formField]="perfilForm.nombre" [attr.aria-invalid]="errorVisible(perfilForm.nombre)"
             aria-describedby="p-nombre-error" />
           <label class="field-label" for="p-nombre">{{ 'profile.firstName' | translate }}</label>
@@ -74,6 +75,7 @@
 
         <div class="field">
           <input id="p-apellido" type="text" class="field-input" placeholder=" " autocomplete="family-name"
+            (input)="limpiarNombre('apellido', $event)"
             [formField]="perfilForm.apellido" [attr.aria-invalid]="errorVisible(perfilForm.apellido)"
             aria-describedby="p-apellido-error" />
           <label class="field-label" for="p-apellido">{{ 'profile.lastName' | translate }}</label>
@@ -89,18 +91,18 @@
         </div>
 
         <div class="field full">
-          <input id="p-telefono" type="tel" class="field-input" placeholder=" " inputmode="numeric"
-            autocomplete="tel" (input)="soloDigitos('telefono', $event)"
+          <input id="p-telefono" type="tel" class="field-input" placeholder=" "
+            autocomplete="tel" (input)="limpiarTelefono($event)"
             [formField]="perfilForm.telefono" [attr.aria-invalid]="errorVisible(perfilForm.telefono)"
             aria-describedby="p-telefono-error" />
-          <label class="field-label" for="p-telefono">{{ 'profile.phone' | translate }}</label>
+          <label class="field-label" for="p-telefono">{{ 'profile.phone' | translate }} (+5491112345678)</label>
           @if (errorVisible(perfilForm.telefono)) {
             <p class="field-error" id="p-telefono-error">{{ 'profile.phoneError' | translate }}</p>
           }
         </div>
 
         <div class="field">
-          <select id="p-identificador" class="field-input" [formField]="perfilForm.identificador">
+          <select id="p-identificador" class="field-input" [formField]="perfilForm.identificador" (change)="alCambiarTipoDoc()">
             @for (tipo of tiposDocumento; track tipo.valor) {
               <option [value]="tipo.valor">{{ tipo.etiqueta }}</option>
             }
@@ -112,6 +114,7 @@
           <input id="p-dni" type="text" class="field-input" placeholder=" "
             [attr.inputmode]="esPasaporte() ? 'text' : 'numeric'"
             (input)="limpiarDocumento($event)"
+            (paste)="pegarDocumento($event)"
             [formField]="perfilForm.numeroIdentificador"
             [attr.aria-invalid]="errorVisible(perfilForm.numeroIdentificador)" aria-describedby="p-dni-error" />
           <label class="field-label" for="p-dni">{{ 'profile.docNumber' | translate }}</label>
@@ -143,7 +146,13 @@
             [attr.aria-invalid]="errorVisible(perfilForm.fechaNacimiento)" aria-describedby="p-nacimiento-error" />
           <label class="field-label" for="p-nacimiento">{{ 'profile.birthDate' | translate }}</label>
           @if (errorVisible(perfilForm.fechaNacimiento)) {
-            <p class="field-error" id="p-nacimiento-error">{{ 'profile.birthDateError' | translate }}</p>
+            <p class="field-error" id="p-nacimiento-error">
+              @if (perfilForm.fechaNacimiento().errors()[0]?.kind === 'menorDeEdad') {
+                {{ 'profile.birthDateAdultError' | translate }}
+              } @else {
+                {{ 'profile.birthDateError' | translate }}
+              }
+            </p>
           }
         </div>
 
@@ -151,6 +160,38 @@
           {{ guardando() ? ('profile.saving' | translate) : ('profile.save' | translate) }}
         </button>
       </form>
+
+      @if (estadoLegal(); as legal) {
+        <section class="profile-legal-info" aria-label="Documentos legales aceptados">
+          <div class="profile-legal-head">
+            <strong>{{ 'legal.eyebrow' | translate }}</strong>
+            <button type="button" class="link-legal" (click)="modalLegalAbierto.set(true)">
+              {{ 'legal.viewCurrent' | translate }}
+            </button>
+          </div>
+          <ul class="profile-legal-list">
+            @for (item of legal.aceptaciones; track item.tipo) {
+              <li>
+                <span>{{ item.tipo === 'TERMINOS_CONDICIONES' ? ('legal.termsTab' | translate) : ('legal.privacyTab' | translate) }}:</span>
+                @if (item.versionAceptada) {
+                  <strong>v{{ item.versionAceptada }}</strong>
+                  @if (item.fechaAceptacion) { ({{ formatearFechaHora(item.fechaAceptacion) }}) }
+                } @else {
+                  <em>{{ 'legal.pendingLabel' | translate }}</em>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
     </article>
   </div>
 </section>
+
+@if (modalLegalAbierto()) {
+  <app-modal-legal
+    [abierto]="modalLegalAbierto()"
+    [modoAceptacion]="false"
+    (cerrar)="modalLegalAbierto.set(false)"
+  />
+}

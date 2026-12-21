@@ -27,10 +27,11 @@
           <input
             id="email-reenvio"
             type="email"
+            maxlength="150"
             class="form-control"
             [placeholder]="'auth.emailPlaceholder' | translate"
             [value]="emailReenvio()"
-            (input)="emailReenvio.set($any($event.target).value)"
+            (input)="onEmailReenvioInput($any($event.target).value)"
             style="margin-bottom: 0.5rem;"
           />
           <button

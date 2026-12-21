@@ -5,6 +5,7 @@ import { AuthResponse } from '../../Models/Perfil';
 import { Auth } from '../../services/auth';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { I18nService } from '../../services/i18n';
+import { esEmailValido, normalizarEmail } from '../../utils/validaciones.util';
 
 @Component({
   selector: 'app-verify',
@@ -27,13 +28,19 @@ export class Verify implements OnInit {
   protected readonly reenviando = signal(false);
   protected readonly mensajeReenvio = signal('');
 
+  protected onEmailReenvioInput(valor: string): void {
+    this.emailReenvio.set(normalizarEmail(valor).slice(0, 150));
+  }
+
   protected reenviar(): void {
-    if (!this.emailReenvio().trim()) {
+    const email = normalizarEmail(this.emailReenvio());
+    if (!email || !esEmailValido(email)) {
+      this.mensajeReenvio.set(this.i18n.t('auth.emailInvalid'));
       return;
     }
     this.reenviando.set(true);
     this.mensajeReenvio.set('');
-    this.auth.reenviarVerificacion(this.emailReenvio().trim()).subscribe({
+    this.auth.reenviarVerificacion(email).subscribe({
       next: (res) => {
         this.mensajeReenvio.set(res.message || this.i18n.t('auth.registerSuccess'));
       },

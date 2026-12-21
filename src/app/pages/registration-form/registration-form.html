@@ -8,7 +8,7 @@
       </p>
     </div>
 
-    <form class="auth-form" (submit)="registrar($event)">
+    <form class="auth-form" (submit)="registrar($event)" novalidate>
 
       <!-- Correo electrónico -->
       <div class="form-group">
@@ -18,16 +18,18 @@
           id="reg-email"
           type="email"
           class="form-control"
+          autocomplete="email"
           [placeholder]="'auth.regEmailPlaceholder' | translate"
           [formField]="registroForm.email"
+          (input)="alEscribirEmail($event)"
         />
 
-        @if (registroForm.email().touched() && registroForm.email().invalid()) {
+        @if ((registroForm.email().touched() || intentoEnviar()) && registroForm.email().invalid()) {
           @for (error of registroForm.email().errors(); track error.kind) {
-            <p class="mensaje-error">
+            <p class="mensaje-error" role="alert">
               @if (error.kind === 'required') {
                 {{ 'auth.emailRequired' | translate }}
-              } @else if (error.kind === 'email') {
+              } @else {
                 {{ 'auth.emailInvalid' | translate }}
               }
             </p>
@@ -43,17 +45,20 @@
           id="reg-password"
           type="password"
           class="form-control"
+          autocomplete="new-password"
           [placeholder]="'auth.regPassPlaceholder' | translate"
           [formField]="registroForm.password"
         />
 
-        @if (registroForm.password().touched() && registroForm.password().invalid()) {
+        @if ((registroForm.password().touched() || intentoEnviar()) && registroForm.password().invalid()) {
           @for (error of registroForm.password().errors(); track error.kind) {
-            <p class="mensaje-error">
+            <p class="mensaje-error" role="alert">
               @if (error.kind === 'required') {
                 {{ 'auth.passwordRequired' | translate }}
               } @else if (error.kind === 'minLength') {
                 {{ 'auth.passwordMinLength' | translate }}
+              } @else if (error.kind === 'maxLength') {
+                {{ 'auth.passwordMaxLength' | translate }}
               } @else if (error.kind === 'pattern') {
                 {{ 'auth.passwordPattern' | translate }}
               }
@@ -68,16 +73,23 @@
           id="terms"
           type="checkbox"
           [checked]="terminos()"
-          (change)="terminos.set($any($event.target).checked)"
+          (change)="alCambiarCheckbox($any($event.target).checked)"
         />
 
         <label for="terms">
-          {{ 'auth.acceptTerms' | translate }}
+          {{ 'auth.acceptTermsPrefix' | translate }}
+          <button type="button" class="link-legal" (click)="abrirModalLegal('TERMINOS_CONDICIONES')">
+            {{ 'legal.termsTab' | translate }}
+          </button>
+          {{ 'auth.acceptTermsAnd' | translate }}
+          <button type="button" class="link-legal" (click)="abrirModalLegal('POLITICA_PRIVACIDAD')">
+            {{ 'legal.privacyTab' | translate }}
+          </button>
         </label>
       </div>
 
-      @if (!terminos() && intentoEnviar()) {
-        <p class="mensaje-error">
+      @if ((!terminos() || !leyoDocumentos()) && intentoEnviar()) {
+        <p class="mensaje-error" role="alert">
           {{ 'auth.termsRequired' | translate }}
         </p>
       }
@@ -107,3 +119,13 @@
     </form>
   </div>
 </div>
+
+@if (modalLegalAbierto()) {
+  <app-modal-legal
+    [abierto]="modalLegalAbierto()"
+    [modoAceptacion]="true"
+    [tabInicial]="tabLegalInicial()"
+    (cerrar)="modalLegalAbierto.set(false)"
+    (aceptado)="alAceptarLegal($event)"
+  />
+}

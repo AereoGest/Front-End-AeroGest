@@ -3,11 +3,13 @@ import { RouterLink } from '@angular/router';
 import {
   FormField,
   form,
+  maxLength,
   required,
-  email
+  pattern
 } from '@angular/forms/signals';
 import { Auth } from '../../services/auth';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { EMAIL_REGEX, normalizarEmail } from '../../utils/validaciones.util';
 
 @Component({
   selector: 'app-forgot-password',
@@ -25,8 +27,16 @@ export class ForgotPassword {
 
   formulario = form(this.datos, (path) => {
     required(path.email);
-    email(path.email);
+    maxLength(path.email, 150);
+    pattern(path.email, EMAIL_REGEX);
   });
+
+  onEmailInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const limpio = normalizarEmail(input.value).slice(0, 150);
+    if (input.value !== limpio) input.value = limpio;
+    this.datos.set({ email: limpio });
+  }
 
   cargando = signal(false);
   enviado = signal(false);
@@ -41,7 +51,7 @@ export class ForgotPassword {
     this.enviado.set(false);
     this.errorServidor.set(false);
 
-    this.auth.forgotPassword(this.datos().email.trim()).subscribe({
+    this.auth.forgotPassword(normalizarEmail(this.datos().email)).subscribe({
       next: () => {
         this.enviado.set(true);
         this.cargando.set(false);

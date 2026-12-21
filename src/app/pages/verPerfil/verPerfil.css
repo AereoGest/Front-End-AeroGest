@@ -17,6 +17,7 @@
 /* ── Pestañas de Navegación ── */
 .settings-nav-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   border-bottom: 1px solid var(--border);
   padding-bottom: 12px;
@@ -211,6 +212,40 @@
   font-size: 12px;
   line-height: 1.4;
   color: var(--text-muted);
+}
+
+/* ── Estado legal del usuario ── */
+.profile-legal-info {
+  margin-top: 24px;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+.profile-legal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  color: var(--text);
+}
+.profile-legal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.profile-legal-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 /* ── Responsive ── */

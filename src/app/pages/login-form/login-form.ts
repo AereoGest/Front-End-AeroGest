@@ -2,8 +2,9 @@ import { Component, inject, signal } from '@angular/core';
 import {
   form,
   FormField,
+  maxLength,
   required,
-  email
+  pattern
 } from '@angular/forms/signals';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Auth } from '../../services/auth';
@@ -12,6 +13,7 @@ import { Login } from '../../Models/Login';
 import { AuthResponse } from '../../Models/Perfil';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { I18nService } from '../../services/i18n';
+import { EMAIL_REGEX, esEmailValido, normalizarEmail } from '../../utils/validaciones.util';
 
 interface TwoFactorData {
   code: string;
@@ -36,8 +38,10 @@ export class LoginForm {
 
   loginForm = form(this.datos, path => {
     required(path.email);
-    email(path.email);
+    maxLength(path.email, 150);
+    pattern(path.email, EMAIL_REGEX);
     required(path.password);
+    maxLength(path.password, 64);
   });
 
   datos2FA = signal<TwoFactorData>({
@@ -46,7 +50,23 @@ export class LoginForm {
 
   form2FA = form(this.datos2FA, path => {
     required(path.code);
+    maxLength(path.code, 6);
+    pattern(path.code, /^\d{6}$/);
   });
+
+  onEmailInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const limpio = normalizarEmail(input.value).slice(0, 150);
+    if (input.value !== limpio) input.value = limpio;
+    this.datos.update(d => ({ ...d, email: limpio }));
+  }
+
+  onCodigo2FAInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const limpio = (input.value ?? '').replace(/\D/g, '').slice(0, 6);
+    if (input.value !== limpio) input.value = limpio;
+    this.datos2FA.set({ code: limpio });
+  }
 
   paso2FA = signal(false);
   email2FA = signal('');
@@ -69,8 +89,14 @@ export class LoginForm {
     }
 
     this.cargando.set(true);
+    this.mensajeError.set('');
 
-    this.auth.iniciarSesion(this.datos()).subscribe({
+    const payload: Login = {
+      email: normalizarEmail(this.datos().email),
+      password: this.datos().password
+    };
+
+    this.auth.iniciarSesion(payload).subscribe({
       next: (data) => {
         if (data.requires2fa) {
           this.email2FA.set(data.email || this.datos().email);
@@ -111,9 +137,9 @@ export class LoginForm {
   }
 
   reenviarVerificacion(): void {
-    const email = this.datos().email || this.email2FA();
-    if (!email) {
-      this.mensajeError.set(this.i18n.t('auth.emailRequired'));
+    const email = normalizarEmail(this.datos().email || this.email2FA());
+    if (!email || !esEmailValido(email)) {
+      this.mensajeError.set(this.i18n.t('auth.emailInvalid'));
       return;
     }
     this.reenviando.set(true);

@@ -50,7 +50,11 @@ export class Settings implements OnInit {
     }).add(() => this.cargando.set(false));
   }
 
-  toggleDosFactores(): void {
+  toggleDosFactores(event?: Event): void {
+    const checkbox = event?.target as HTMLInputElement | null;
+    if (checkbox) {
+      checkbox.checked = Boolean(this.perfil()?.twoFactorEnabled);
+    }
     this.mensajeExito.set('');
     this.mensajeError.set('');
     this.guardando2FA.set(true);
@@ -61,17 +65,29 @@ export class Settings implements OnInit {
         this.cargarPerfil();
       },
       error: (error: HttpErrorResponse) => {
-        this.mensajeError.set(error.error?.message || 'No se pudo cambiar el 2FA.');
+        this.mensajeError.set(error.error?.message || this.i18n.t('common.error'));
       }
     }).add(() => this.guardando2FA.set(false));
   }
 
-  toggleTotp(): void {
+  toggleTotp(event?: Event): void {
+    const checkbox = event?.target as HTMLInputElement | null;
+    if (checkbox) {
+      checkbox.checked = Boolean(this.perfil()?.totpEnabled);
+    }
     if (this.perfil()?.totpEnabled) {
       this.desactivarTotp();
     } else {
       this.abrirModalTotp();
     }
+  }
+
+  onCodigoTotpInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const limpio = (input.value ?? '').replace(/\D/g, '').slice(0, 6);
+    input.value = limpio;
+    this.codigoTotp.set(limpio);
+    if (this.errorModalTotp()) this.errorModalTotp.set('');
   }
 
   abrirModalTotp(): void {
@@ -88,7 +104,7 @@ export class Settings implements OnInit {
         this.modalTotpAbierto.set(true);
       },
       error: (error: HttpErrorResponse) => {
-        this.mensajeError.set(error.error?.message || 'No se pudo iniciar la configuración del autenticador móvil.');
+        this.mensajeError.set(error.error?.message || this.i18n.t('common.error'));
       }
     }).add(() => this.guardandoTotp.set(false));
   }
@@ -122,7 +138,7 @@ export class Settings implements OnInit {
     }
 
     if (!secret) {
-      this.errorModalTotp.set('Clave secreta no disponible.');
+      this.errorModalTotp.set(this.i18n.t('common.error'));
       return;
     }
 
@@ -152,7 +168,7 @@ export class Settings implements OnInit {
         this.cargarPerfil();
       },
       error: (error: HttpErrorResponse) => {
-        this.mensajeError.set(error.error?.message || 'No se pudo desactivar el autenticador móvil.');
+        this.mensajeError.set(error.error?.message || this.i18n.t('common.error'));
       }
     }).add(() => this.guardandoTotp.set(false));
   }

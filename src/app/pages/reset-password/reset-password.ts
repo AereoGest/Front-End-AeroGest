@@ -3,10 +3,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   FormField,
   form,
+  maxLength,
   required
 } from '@angular/forms/signals';
 import { Auth } from '../../services/auth';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { esPasswordValida } from '../../utils/validaciones.util';
 
 @Component({
   selector: 'app-reset-password',
@@ -28,7 +30,9 @@ export class ResetPassword {
 
   formulario = form(this.datos, (path) => {
     required(path.newPassword);
+    maxLength(path.newPassword, 64);
     required(path.confirmPassword);
+    maxLength(path.confirmPassword, 64);
   });
 
   cargando = signal(false);
@@ -60,10 +64,7 @@ export class ResetPassword {
     this.contrasenasDistintas.set(false);
     this.errorServidor.set(false);
 
-    const patronPassword =
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).{8,}$/;
-
-    if (!patronPassword.test(newPassword)) {
+    if (!esPasswordValida(newPassword)) {
       this.contrasenaInvalida.set(true);
       return;
     }

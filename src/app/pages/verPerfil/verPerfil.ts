@@ -1,34 +1,42 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   FieldTree,
   FormField,
   form,
   maxLength,
-  minLength,
-  pattern,
   required,
   submit,
   validate,
 } from '@angular/forms/signals';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatosPerfil, GENEROS, Perfil, TIPOS_DOCUMENTO } from '../../Models/Perfil';
+import { EstadoLegalUsuario } from '../../Models/Soporte';
 import { Auth } from '../../services/auth';
-
+import { SoporteService } from '../../services/soporte-service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { DatePickerDirective } from '../../components/date-picker/date-picker';
+import { ModalLegalComponent } from '../../components/modal-legal/modal-legal';
+import {
+  esDniValido,
+  esMayorDeEdad,
+  esNombreValido,
+  esPasaporteValido,
+  esTelefonoInternacionalValido,
+  sanitizarDni,
+  sanitizarNombre,
+  sanitizarPasaporte,
+  sanitizarTelefonoInternacional,
+} from '../../utils/validaciones.util';
+import { fechaMaximaMayorDeEdadIso, formatearFechaHoraArg } from '../../utils/fechas.util';
 
-const SOLO_LETRAS = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ ]+$/;
-const SOLO_DIGITOS = /^\d+$/;
-const DNI_VALIDO = /^\d{7,8}$/;
-const PASAPORTE_VALIDO = /^[a-zA-Z0-9]{6,20}$/;
-const TIPO_PASAPORTE = 'PASAPORTE'; // ⚠️ ajustalo al `valor` real que tenga en TIPOS_DOCUMENTO
+const TIPO_PASAPORTE = 'PASAPORTE';
 
 const DATOS_VACIOS: DatosPerfil = {
   nombre: '',
   apellido: '',
   telefono: '',
-  identificador: '',
+  identificador: 'DNI',
   numeroIdentificador: '',
   sexo: '',
   fechaNacimiento: '',
@@ -36,17 +44,21 @@ const DATOS_VACIOS: DatosPerfil = {
 
 @Component({
   selector: 'app-ver-perfil',
-  imports: [FormField, RouterLink, TranslatePipe, DatePickerDirective],
+  imports: [FormField, RouterLink, TranslatePipe, DatePickerDirective, ModalLegalComponent],
   templateUrl: './verPerfil.html',
   styleUrl: './verPerfil.css',
 })
 export class VerPerfil {
+  private readonly soporteService = inject(SoporteService);
   protected readonly tiposDocumento = TIPOS_DOCUMENTO;
   protected readonly generos = GENEROS;
   protected readonly fechaMinima = '1900-01-01';
-  protected readonly fechaMaxima = new Date().toISOString().split('T')[0];
+  protected readonly fechaMaxima = fechaMaximaMayorDeEdadIso();
+  protected readonly formatearFechaHora = formatearFechaHoraArg;
 
   protected readonly perfil = signal<Perfil | null>(null);
+  protected readonly estadoLegal = signal<EstadoLegalUsuario | null>(null);
+  protected readonly modalLegalAbierto = signal(false);
   protected readonly cargando = signal(true);
   protected readonly guardando = signal(false);
   protected readonly mensajeExito = signal('');
@@ -64,39 +76,55 @@ export class VerPerfil {
 
   protected readonly perfilForm = form(this.datos, (campo) => {
     required(campo.nombre);
-    pattern(campo.nombre, SOLO_LETRAS);
+    maxLength(campo.nombre, 100);
+    validate(campo.nombre, ({ value }) => {
+      const v = value();
+      if (!v) return null;
+      return esNombreValido(v) ? null : { kind: 'nombreInvalido' };
+    });
+
     required(campo.apellido);
-    pattern(campo.apellido, SOLO_LETRAS);
+    maxLength(campo.apellido, 100);
+    validate(campo.apellido, ({ value }) => {
+      const v = value();
+      if (!v) return null;
+      return esNombreValido(v) ? null : { kind: 'apellidoInvalido' };
+    });
+
     required(campo.telefono);
-    pattern(campo.telefono, SOLO_DIGITOS);
-    maxLength(campo.telefono, 15);
+    maxLength(campo.telefono, 16);
+    validate(campo.telefono, ({ value }) => {
+      const v = value();
+      if (!v) return null;
+      return esTelefonoInternacionalValido(v) ? null : { kind: 'telefonoInvalido' };
+    });
+
     required(campo.identificador);
-        required(campo.identificador);
     required(campo.numeroIdentificador);
     validate(campo.numeroIdentificador, ({ value, valueOf }) => {
       const numero = value();
-      if (!numero) return null; // de eso ya se encarga required
+      if (!numero) return null;
       const tipo = valueOf(campo.identificador)?.toUpperCase();
       if (tipo === TIPO_PASAPORTE) {
-        return PASAPORTE_VALIDO.test(numero) ? null : { kind: 'pasaporteInvalido' };
+        return esPasaporteValido(numero) ? null : { kind: 'pasaporteInvalido' };
       }
-      return DNI_VALIDO.test(numero) ? null : { kind: 'dniInvalido' };
+      return esDniValido(numero) ? null : { kind: 'dniInvalido' };
     });
+
     required(campo.sexo);
     required(campo.fechaNacimiento);
     validate(campo.fechaNacimiento, ({ value }) => {
       const v = value();
       if (!v) return null;
       if (v < this.fechaMinima) return { kind: 'fechaMinima' };
-      if (v >= this.fechaMaxima) return { kind: 'fechaFutura' };
+      if (!esMayorDeEdad(v)) return { kind: 'menorDeEdad' };
       return null;
     });
   });
 
-  
-
   constructor(private auth: Auth) {
     this.cargarPerfil();
+    this.cargarEstadoLegal();
   }
 
   protected errorVisible(campo: FieldTree<string>): boolean {
@@ -104,24 +132,55 @@ export class VerPerfil {
     return estado.touched() && estado.invalid();
   }
 
- 
-
-    protected soloDigitos(campo: 'telefono', evento: Event): void {
+  protected limpiarNombre(campo: 'nombre' | 'apellido', evento: Event): void {
     const input = evento.target as HTMLInputElement;
-    const limpio = input.value.replace(/\D/g, '');
+    const limpio = sanitizarNombre(input.value, 100);
     if (limpio !== input.value) {
-      this.datos.update((datos) => ({ ...datos, [campo]: limpio }));
+      input.value = limpio;
     }
+    this.datos.update((datos) => ({ ...datos, [campo]: limpio }));
+  }
+
+  protected limpiarTelefono(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    const limpio = sanitizarTelefonoInternacional(input.value);
+    if (limpio !== input.value) {
+      input.value = limpio;
+    }
+    this.datos.update((datos) => ({ ...datos, telefono: limpio }));
   }
 
   protected limpiarDocumento(evento: Event): void {
     const input = evento.target as HTMLInputElement;
     const limpio = this.esPasaporte()
-      ? input.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase()
-      : input.value.replace(/\D/g, '');
+      ? sanitizarPasaporte(input.value)
+      : sanitizarDni(input.value);
     if (limpio !== input.value) {
-      this.datos.update((datos) => ({ ...datos, numeroIdentificador: limpio }));
+      input.value = limpio;
     }
+    this.datos.update((datos) => ({ ...datos, numeroIdentificador: limpio }));
+  }
+
+  protected pegarDocumento(evento: ClipboardEvent): void {
+    evento.preventDefault();
+    const pegado = evento.clipboardData?.getData('text') ?? '';
+    const limpio = this.esPasaporte() ? sanitizarPasaporte(pegado) : sanitizarDni(pegado);
+    const input = evento.target as HTMLInputElement;
+    input.value = limpio;
+    this.datos.update((datos) => ({ ...datos, numeroIdentificador: limpio }));
+  }
+
+  protected alCambiarTipoDoc(): void {
+    const actual = this.datos();
+    const limpio = actual.identificador === 'PASAPORTE'
+      ? sanitizarPasaporte(actual.numeroIdentificador)
+      : sanitizarDni(actual.numeroIdentificador);
+    this.datos.update((d) => ({ ...d, numeroIdentificador: limpio }));
+  }
+
+  private limpiarValorPendiente(valor: string | null | undefined): string {
+    const v = (valor ?? '').trim();
+    return v.toLowerCase() === 'pendiente' ? '' : v;
   }
 
   protected cargarPerfil(): void {
@@ -130,11 +189,11 @@ export class VerPerfil {
       next: (perfil) => {
         this.perfil.set(perfil);
         this.datos.set({
-          nombre: perfil.nombre ?? '',
-          apellido: perfil.apellido ?? '',
-          telefono: perfil.telefono ?? '',
-          identificador: perfil.identificador ?? '',
-          numeroIdentificador: perfil.numeroIdentificador ?? '',
+          nombre: this.limpiarValorPendiente(perfil.nombre),
+          apellido: this.limpiarValorPendiente(perfil.apellido),
+          telefono: this.limpiarValorPendiente(perfil.telefono),
+          identificador: perfil.identificador ?? 'DNI',
+          numeroIdentificador: this.limpiarValorPendiente(perfil.numeroIdentificador),
           sexo: perfil.sexo ?? '',
           fechaNacimiento: perfil.fechaNacimiento ?? '',
         });
@@ -143,6 +202,13 @@ export class VerPerfil {
         this.mensajeError.set(error.error?.message || 'No se pudo cargar el perfil.');
       }
     }).add(() => this.cargando.set(false));
+  }
+
+  private cargarEstadoLegal(): void {
+    this.soporteService.obtenerEstadoLegalUsuario().subscribe({
+      next: (estado) => this.estadoLegal.set(estado),
+      error: () => this.estadoLegal.set(null),
+    });
   }
 
   protected guardar(evento: SubmitEvent): void {
