@@ -1,0 +1,102 @@
+@if (abierto()) {
+  <div class="legal-overlay" (click)="intentarCerrar()">
+    <div
+      class="legal-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="legal-modal-titulo"
+      (click)="$event.stopPropagation()">
+
+      <header class="legal-modal-header">
+        <div>
+          <span class="legal-eyebrow">{{ 'legal.eyebrow' | translate }}</span>
+          <h2 id="legal-modal-titulo" class="legal-titulo">
+            {{ documentoActual()?.titulo || ('legal.title' | translate) }}
+          </h2>
+          @if (documentoActual(); as doc) {
+            <p class="legal-meta">
+              {{ 'legal.versionLabel' | translate:{ version: doc.version } }} ·
+              {{ 'legal.updatedAt' | translate }} {{ formatearFecha(doc.fechaPublicacion) }}
+            </p>
+          }
+        </div>
+        @if (!obligatorio()) {
+          <button
+            type="button"
+            class="legal-cerrar"
+            [attr.aria-label]="'flights.close' | translate"
+            (click)="intentarCerrar()">
+            ✕
+          </button>
+        }
+      </header>
+
+      @if (listaActiva().length > 1) {
+        <nav class="legal-tabs" role="tablist">
+          @for (doc of listaActiva(); track doc.tipo) {
+            <button
+              type="button"
+              role="tab"
+              class="legal-tab"
+              [class.is-active]="documentoActual()?.tipo === doc.tipo"
+              [attr.aria-selected]="documentoActual()?.tipo === doc.tipo"
+              (click)="seleccionarTab(doc.tipo)">
+              {{ doc.tipo === 'TERMINOS_CONDICIONES' ? ('legal.termsTab' | translate) : ('legal.privacyTab' | translate) }}
+              @if (modoAceptacion() && leidos().has(doc.tipo)) {
+                <span class="legal-check" aria-hidden="true">✓</span>
+              }
+            </button>
+          }
+        </nav>
+      }
+
+      <div #scrollBox class="legal-body" (scroll)="onScrollContenido($event)">
+        @if (cargando()) {
+          <p class="legal-estado" role="status">{{ 'legal.loading' | translate }}</p>
+        } @else if (error()) {
+          <p class="legal-estado legal-estado--error" role="alert">{{ error() | translate }}</p>
+        } @else if (documentoActual(); as doc) {
+          <div class="legal-contenido">{{ doc.contenido }}</div>
+        } @else {
+          <p class="legal-estado">{{ 'legal.empty' | translate }}</p>
+        }
+      </div>
+
+      <footer class="legal-footer">
+        @if (modoAceptacion()) {
+          @if (!todosLeidos()) {
+            <p class="legal-hint">{{ 'legal.readAllHint' | translate }}</p>
+            <div class="legal-footer-actions">
+              @if (!obligatorio()) {
+                <button type="button" class="btn btn-outline" (click)="intentarCerrar()">
+                  {{ 'flights.close' | translate }}
+                </button>
+              }
+              <button type="button" class="btn btn-dark" (click)="marcarActualLeido()">
+                {{ 'legal.markRead' | translate }}
+              </button>
+            </div>
+          } @else {
+            <p class="legal-hint legal-hint--ok">{{ 'legal.readyToAccept' | translate }}</p>
+            <div class="legal-footer-actions">
+              @if (!obligatorio()) {
+                <button type="button" class="btn btn-outline" (click)="intentarCerrar()">
+                  {{ 'flights.close' | translate }}
+                </button>
+              }
+              <button type="button" class="btn btn-primary" [disabled]="guardando()" (click)="confirmarAceptacion()">
+                {{ 'legal.acceptAndContinue' | translate }}
+              </button>
+            </div>
+          }
+        } @else {
+          <div class="legal-footer-actions">
+            <button type="button" class="btn btn-dark" (click)="intentarCerrar()">
+              {{ 'flights.close' | translate }}
+            </button>
+          </div>
+        }
+      </footer>
+    </div>
+  </div>
+}

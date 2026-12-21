@@ -85,6 +85,24 @@
     <!-- Pie inferior -->
     <div class="footer-bottom">
       <span>{{ 'footer.rights' | translate }}</span>
+      <div class="footer-legal-links">
+        <button type="button" class="footer-legal-btn" (click)="abrirLegal('TERMINOS_CONDICIONES')">
+          {{ 'footer.terms' | translate }}
+        </button>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="footer-legal-btn" (click)="abrirLegal('POLITICA_PRIVACIDAD')">
+          {{ 'footer.privacy' | translate }}
+        </button>
+      </div>
     </div>
   </div>
 </footer>
+
+@if (modalLegalAbierto()) {
+  <app-modal-legal
+    [abierto]="modalLegalAbierto()"
+    [modoAceptacion]="false"
+    [tabInicial]="tabLegal()"
+    (cerrar)="modalLegalAbierto.set(false)"
+  />
+}

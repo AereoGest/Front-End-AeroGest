@@ -73,7 +73,7 @@ export const routes: Routes = [
     { path: "alertas-precio", redirectTo: "alertas" },
     {path: "forgot-password", component: ForgotPassword},
     {path: "reset-password", component: ResetPassword},
-    {path: "asientos", component: Asientos},
+    {path: "asientos", component: Asientos, canActivate: [authGuard]},
     {path: "check-in", redirectTo: "reservas"},
     {path: "check-in-mostrador", component: CheckinMostrador, canActivate: [empleadoGuard]},
     {path: "mis-asignaciones", component: MisAsignaciones, canActivate: [empleadoGuard]},

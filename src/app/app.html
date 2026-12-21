@@ -5,3 +5,13 @@
     </main>
     <app-footer></app-footer>
 </div>
+
+@if (mostrarReaceptacion()) {
+  <app-modal-legal
+    [abierto]="mostrarReaceptacion()"
+    [modoAceptacion]="true"
+    [obligatorio]="true"
+    [documentosExternos]="documentosPendientes()"
+    (aceptado)="confirmarReaceptacion($event)"
+  />
+}
