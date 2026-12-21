@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { I18nService } from '../../services/i18n';
 import { DatePickerDirective, formatearFechaIsoLocal } from '../../components/date-picker/date-picker';
+import { FiltroEntradaDirective } from '../../directives/filtro-entrada';
 
 interface Destino {
   ciudad: string;
@@ -17,7 +18,7 @@ interface Destino {
 }
 
 @Component({
-  imports: [FormsModule, RouterLink, TranslatePipe, DatePickerDirective],
+  imports: [FormsModule, RouterLink, TranslatePipe, DatePickerDirective, FiltroEntradaDirective],
   selector: 'app-home',
   styleUrl: './home.css',
   templateUrl: './home.html',
@@ -31,11 +32,9 @@ export class Home {
   origen = 'Buenos Aires (EZE)';
   destino = '';
   fechaIda = '';
-  pasajeros = '1';
-  clase = 'Económica';
+ 
 
-  opcionesPasajeros = ['1', '2', '3', '4+'];
-  opcionesClase = ['Económica', 'Económica premium', 'Ejecutiva', 'Primera clase'];
+
 
   stats = [
     { valor: '150+', etiquetaKey: 'home.statDestinations' },
@@ -90,8 +89,6 @@ export class Home {
         origen: this.limpiarCiudad(this.origen),
         destino: this.limpiarCiudad(this.destino),
         fecha: this.fechaIda,
-        pasajeros: this.pasajeros,
-        clase: this.clase,
       },
     });
   }

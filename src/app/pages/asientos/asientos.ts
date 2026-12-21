@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import AsientoModel from '../../Models/AsientoModel';
 import AsientoVista from '../../Models/AsientoVista';
 import { ClaseVuelo } from '../../Models/Carrito';
@@ -9,6 +9,7 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
 import { Asiento, AsientoService } from '../../services/asiento';
 import { CarritoService } from '../../services/carritoService';
 import { I18nService } from '../../services/i18n';
+import { DescuentoVueloService } from '../../services/descuento-vuelo-service';
 import { VueloService } from '../../services/vuelo';
 
 export type ErrorAsientos = 'carritoVacio' | 'variosVuelos' | 'itemNoEncontrado' | 'servidor' | 'sinAsientos';
@@ -48,6 +49,7 @@ export class Asientos implements OnInit {
   private readonly carritoService = inject(CarritoService);
   private readonly vueloService = inject(VueloService);
   private readonly asientoService = inject(AsientoService);
+  private readonly descuentoService = inject(DescuentoVueloService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -58,6 +60,8 @@ export class Asientos implements OnInit {
 
   vueloIdActual: number | null = null;
   basePrice = 0;
+  precioOriginal = 0;
+  porcentajeDescuento = 0;
   itemIdActual: number | null = null;
   seatsNeeded = 1;
   selectedSeats: AsientoModel[] = [];
@@ -103,11 +107,14 @@ export class Asientos implements OnInit {
         this.seatsNeeded = Math.max(1, item.cantidad || 1);
 
         forkJoin({
-          vuelo: this.vueloService.obtenerPorId(item.vueloId),
-          asientos: this.asientoService.obtenerPorVuelo(item.vueloId),
-        }).subscribe({
-          next: ({ vuelo, asientos }) => {
-            this.basePrice = Number(vuelo?.precioVuelo ?? 0);
+        vuelo: this.vueloService.obtenerPorId(item.vueloId),
+        asientos: this.asientoService.obtenerPorVuelo(item.vueloId),
+        descuento: this.descuentoService.obtenerVigentePorVuelo(item.vueloId).pipe(catchError(() => of(null))),
+      }).subscribe({
+        next: ({ vuelo, asientos, descuento }) => {
+          this.precioOriginal = Number(vuelo?.precioVuelo ?? 0);
+          this.basePrice = Number(descuento?.precioConDescuento ?? vuelo?.precioVuelo ?? 0);
+          this.porcentajeDescuento = descuento?.porcentaje ?? 0;
             this.origen = vuelo?.aeropuertoOrigen?.ciudad
               ? `${vuelo.aeropuertoOrigen.ciudad} (${vuelo.aeropuertoOrigen.codigoIata})`
               : '—';

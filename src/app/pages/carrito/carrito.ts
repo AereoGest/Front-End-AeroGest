@@ -8,18 +8,15 @@ import { CarritoService } from '../../services/carritoService';
 import { VueloService } from '../../services/vuelo';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { I18nService } from '../../services/i18n';
+import { DescuentoVuelo } from '../../Models/DescuentoVuelo';
+import { DescuentoVueloService } from '../../services/descuento-vuelo-service';
 
 // El carrito solo trae el id del vuelo; acá se le suman los datos del vuelo para mostrarlos.
 interface ItemConVuelo extends CarritoItem {
   vuelo: Vuelo | null;
 }
 
-const ETIQUETAS_CLASE: Record<ClaseVuelo, string> = {
-  TURISTA: 'Turista',
-  ECONOMICA: 'Económica',
-  BUSINESS: 'Business',
-  PRIMERA: 'Primera',
-};
+
 
 @Component({
   selector: 'app-carrito',
@@ -31,6 +28,8 @@ const ETIQUETAS_CLASE: Record<ClaseVuelo, string> = {
 export class MiCarrito implements OnInit {
   private readonly carritoService = inject(CarritoService);
   private readonly vueloService = inject(VueloService);
+  private readonly descuentoService = inject(DescuentoVueloService);
+protected readonly descuentos = signal<Record<number, DescuentoVuelo>>({});
   protected readonly i18n = inject(I18nService);
 
   protected readonly carrito = signal<Carrito | null>(null);
@@ -51,6 +50,15 @@ export class MiCarrito implements OnInit {
   protected cargarCarrito(): void {
     this.cargando.set(true);
     this.error.set('');
+
+    this.descuentoService.obtenerVigentes().subscribe({
+    next: (lista) => {
+    const mapa: Record<number, DescuentoVuelo> = {};
+    for (const d of lista ?? []) mapa[d.vueloId] = d;
+    this.descuentos.set(mapa);
+  },
+  error: () => this.descuentos.set({}),
+  });
 
     this.carritoService.obtenerMiCarrito().pipe(
       switchMap((carrito) => {
@@ -130,12 +138,11 @@ export class MiCarrito implements OnInit {
   }
 
   protected subtotalItem(item: ItemConVuelo): number {
-    return (item.vuelo?.precioVuelo ?? 0) * item.cantidad;
-  }
+  const precio = this.descuentos()[item.vueloId]?.precioConDescuento ?? item.vuelo?.precioVuelo ?? 0;
+  return precio * item.cantidad;
+}
 
-  protected etiquetaClase(clase: ClaseVuelo): string {
-    return ETIQUETAS_CLASE[clase] ?? clase;
-  }
+ 
 
   protected formatearPrecio(valor: number): string {
     return `$${valor.toLocaleString('es-AR')}`;

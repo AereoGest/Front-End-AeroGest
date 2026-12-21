@@ -7,6 +7,8 @@ import { AlertaPrecioService } from '../../services/alerta-precio-service';
 import { CarritoService } from '../../services/carritoService';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { I18nService } from '../../services/i18n';
+import { DescuentoVuelo } from '../../Models/DescuentoVuelo';
+import { DescuentoVueloService } from '../../services/descuento-vuelo-service';
 
 @Component({
   selector: 'app-alertas-precio',
@@ -18,6 +20,8 @@ import { I18nService } from '../../services/i18n';
 export class AlertasPrecio implements OnInit {
   private readonly alertaService = inject(AlertaPrecioService);
   private readonly carritoService = inject(CarritoService);
+  private readonly descuentoService = inject(DescuentoVueloService);
+protected readonly descuentos = signal<Record<number, DescuentoVuelo>>({});
   protected readonly router = inject(Router);
   protected readonly i18n = inject(I18nService);
 
@@ -36,7 +40,7 @@ export class AlertasPrecio implements OnInit {
   );
 
   protected readonly cantidadBajaron = computed(
-    () => this.alertas().filter((a) => a.activa && (a.diferenciaPrecio ?? 0) < 0).length
+    () => this.alertas().filter((a) => a.activa && this.diferencia(a) < 0).length
   );
 
   ngOnInit(): void {
@@ -52,6 +56,14 @@ export class AlertasPrecio implements OnInit {
   protected cargar(): void {
     this.cargando.set(true);
     this.errorCarga.set(false);
+    this.descuentoService.obtenerVigentes().subscribe({
+  next: (lista) => {
+    const mapa: Record<number, DescuentoVuelo> = {};
+    for (const d of lista ?? []) mapa[d.vueloId] = d;
+    this.descuentos.set(mapa);
+  },
+  error: () => this.descuentos.set({}),
+});
     const req$ =
       this.filtro() === 'activas'
         ? this.alertaService.obtenerActivas()
@@ -126,6 +138,13 @@ export class AlertasPrecio implements OnInit {
       .add(() => this.agregandoVueloId.set(null));
   }
 
+  protected precioEfectivo(a: AlertaPrecio): number {
+  return this.descuentos()[a.vueloId]?.precioConDescuento ?? a.precioActual;
+}
+
+protected diferencia(a: AlertaPrecio): number {
+  return this.precioEfectivo(a) - a.precioReferencia;
+}
   protected formatearHora(hora: string | null | undefined): string {
     return hora ? hora.slice(0, 5) : '—';
   }

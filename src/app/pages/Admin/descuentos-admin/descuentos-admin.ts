@@ -80,7 +80,12 @@ export class DescuentosAdmin implements OnInit {
       })
       .add(() => this.cargando.set(false));
   }
-
+/** Al crear, la fecha de fin no puede ser anterior a hoy ni a la de inicio. */
+protected minFechaFin(): string {
+  const inicio = this.formFechaInicio();
+  if (this.editandoId() !== null) return inicio;
+  return inicio && inicio > this.hoy ? inicio : this.hoy;
+}
   protected abrirModalNuevo(): void {
     this.editandoId.set(null);
     this.formVueloId.set(null);
@@ -129,6 +134,10 @@ export class DescuentosAdmin implements OnInit {
       this.errorFormulario.set(this.i18n.t('adminDiscounts.errDatesRequired'));
       return;
     }
+    if (this.editandoId() === null && (inicio < this.hoy || fin < this.hoy)) {
+  this.errorFormulario.set(this.i18n.t('adminDiscounts.errDatePast'));
+  return;
+}
     if (fin < inicio) {
       this.errorFormulario.set(this.i18n.t('adminDiscounts.errDateOrder'));
       return;

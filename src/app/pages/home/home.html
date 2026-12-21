@@ -39,16 +39,16 @@
           <div class="search-row">
             <div class="form-group">
               <label for="origen">{{ 'home.origin' | translate }}</label>
-              <input type="text" id="origen" name="origen" class="form-control"
-                [placeholder]="'home.originPlaceholder' | translate" [(ngModel)]="origen" />
+              <input type="text" id="origen" name="origen" class="form-control" appFiltroEntrada="letras"
+              [placeholder]="'home.originPlaceholder' | translate" [(ngModel)]="origen" />
             </div>
             <div class="search-divider">
               <button type="button" class="search-swap" (click)="swapAirports()" [title]="'home.swap' | translate">⇄</button>
             </div>
             <div class="form-group">
               <label for="destino">{{ 'home.destination' | translate }}</label>
-              <input type="text" id="destino" name="destino" class="form-control"
-                [placeholder]="'home.destinationPlaceholder' | translate" [(ngModel)]="destino" />
+              <input type="text" id="destino" name="destino" class="form-control" appFiltroEntrada="letras"
+              [placeholder]="'home.destinationPlaceholder' | translate" [(ngModel)]="destino" />
             </div>
           </div>
 
@@ -59,24 +59,7 @@
             </div>
           </div>
 
-          <div class="search-row search-row-2">
-            <div class="form-group">
-              <label for="pasajeros">{{ 'home.passengers' | translate }}</label>
-              <select id="pasajeros" name="pasajeros" class="form-control" [(ngModel)]="pasajeros">
-                @for (p of opcionesPasajeros; track p) {
-                  <option [value]="p">{{ p }}</option>
-                }
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="clase">{{ 'home.class' | translate }}</label>
-              <select id="clase" name="clase" class="form-control" [(ngModel)]="clase">
-                @for (c of opcionesClase; track c) {
-                  <option [value]="c">{{ c }}</option>
-                }
-              </select>
-            </div>
-          </div>
+    
 
           <button type="submit" class="btn btn-primary btn-lg"
             style="width:100%;justify-content:center;margin-top:6px">
