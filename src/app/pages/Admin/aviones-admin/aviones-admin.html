@@ -137,8 +137,9 @@
 
         <div class="form-row">
           <div class="field">
-            <input id="av-pasajeros" class="field-input" type="number" name="pasajeros" min="1" [attr.max]="maxPasajeros"
-              step="1" placeholder=" "
+            <input id="av-pasajeros" class="field-input" type="number" inputmode="numeric" name="pasajeros"
+              appFiltroEntrada="entero" [maxDigitos]="3" [valorMaximo]="maxPasajeros"
+              min="1" [attr.max]="maxPasajeros" step="1" placeholder=" "
               [attr.aria-invalid]="!!errores().pasajeros"
               [ngModel]="fPasajeros()" (ngModelChange)="fPasajeros.set($event)" />
             <label class="field-label" for="av-pasajeros">{{ 'adminPlanes.fieldPassengers' | translate }}</label>
@@ -148,7 +149,9 @@
           </div>
 
           <div class="field">
-            <input id="av-bodega" class="field-input" type="number" name="bodega" min="1" step="0.01" placeholder=" "
+            <input id="av-bodega" class="field-input" type="number" inputmode="decimal" name="bodega"
+              appFiltroEntrada="decimal" [maxDigitos]="6" [maxDecimales]="2" [valorMaximo]="500000"
+              min="1" max="500000" step="0.01" placeholder=" "
               [attr.aria-invalid]="!!errores().bodega"
               [ngModel]="fBodega()" (ngModelChange)="fBodega.set($event)" />
             <label class="field-label" for="av-bodega">{{ 'adminPlanes.fieldCargo' | translate }}</label>

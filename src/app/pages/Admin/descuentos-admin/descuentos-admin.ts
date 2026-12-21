@@ -9,6 +9,7 @@ import { VueloService } from '../../../services/vuelo';
 import { TranslatePipe } from '../../../pipes/translate.pipe';
 import { I18nService } from '../../../services/i18n';
 import { DatePickerDirective, formatearFechaIsoLocal } from '../../../components/date-picker/date-picker';
+import { formatearFechaArg } from '../../../utils/fechas.util';
 import type { TranslationKey } from '../../../i18n/es';
 
 @Component({
@@ -126,7 +127,7 @@ protected minFechaFin(): string {
       this.errorFormulario.set(this.i18n.t('adminDiscounts.errFlightRequired'));
       return;
     }
-    if (Number.isNaN(porcentaje) || porcentaje < 1 || porcentaje > 90) {
+    if (Number.isNaN(porcentaje) || !Number.isInteger(porcentaje) || porcentaje < 1 || porcentaje > 90) {
       this.errorFormulario.set(this.i18n.t('adminDiscounts.errPercentRange'));
       return;
     }
@@ -223,7 +224,11 @@ protected minFechaFin(): string {
   protected etiquetaVuelo(v: Vuelo): string {
     const orig = `${v.aeropuertoOrigen?.ciudad ?? ''} (${v.aeropuertoOrigen?.codigoIata ?? ''})`;
     const dest = `${v.aeropuertoDestino?.ciudad ?? ''} (${v.aeropuertoDestino?.codigoIata ?? ''})`;
-    return `#${v.id} · ${orig} → ${dest} · ${v.fechaSalida} ($${v.precioVuelo})`;
+    return `#${v.id} · ${orig} → ${dest} · ${formatearFechaArg(v.fechaSalida)} ($${v.precioVuelo})`;
+  }
+
+  protected formatearFecha(iso: string | null | undefined): string {
+    return formatearFechaArg(iso);
   }
 
   protected formatearPrecio(valor: number): string {

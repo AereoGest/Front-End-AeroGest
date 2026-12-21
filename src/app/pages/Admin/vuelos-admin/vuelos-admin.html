@@ -79,7 +79,7 @@
             </div>
 
             <div class="dest-card-country">
-              {{ vuelo.fechaSalida }} · {{ formatearHora(vuelo.horaSalida) }} -
+              {{ formatearFecha(vuelo.fechaSalida) }} · {{ formatearHora(vuelo.horaSalida) }} -
               {{ formatearHora(vuelo.horaLlegada) }} · {{ duracion(vuelo) }}
             </div>
 
@@ -139,8 +139,8 @@
       </span>
 
       <dl class="modal-datos">
-        <div><dt>{{ 'adminFlights.departureDateShort' | translate }}</dt><dd>{{ v.fechaSalida }}</dd></div>
-        <div><dt>{{ 'adminFlights.arrivalDateShort' | translate }}</dt><dd>{{ v.fechaLlegada }}</dd></div>
+        <div><dt>{{ 'adminFlights.departureDateShort' | translate }}</dt><dd>{{ formatearFecha(v.fechaSalida) }}</dd></div>
+        <div><dt>{{ 'adminFlights.arrivalDateShort' | translate }}</dt><dd>{{ formatearFecha(v.fechaLlegada) }}</dd></div>
         <div><dt>{{ 'flights.departure' | translate }}</dt><dd>{{ formatearHora(v.horaSalida) }}</dd></div>
         <div><dt>{{ 'flights.arrival' | translate }}</dt><dd>{{ formatearHora(v.horaLlegada) }}</dd></div>
         <div><dt>{{ 'flights.duration' | translate }}</dt><dd>{{ duracion(v) }}</dd></div>
@@ -328,11 +328,11 @@
                 @if (est.fechaLlegadaEstimada && est.horaLlegadaEstimada) {
                   @if (llegadaCoincideConEstimacion()) {
                     <span class="estimacion-vuelo__detalle">
-                      {{ 'adminFlights.estimateArrivalApplied' | translate:{ date: est.fechaLlegadaEstimada, time: formatearHora(est.horaLlegadaEstimada) } }}
+                      {{ 'adminFlights.estimateArrivalApplied' | translate:{ date: formatearFecha(est.fechaLlegadaEstimada), time: formatearHora(est.horaLlegadaEstimada) } }}
                     </span>
                   } @else {
                     <span class="estimacion-vuelo__detalle">
-                      {{ 'adminFlights.estimateArrivalSuggested' | translate:{ date: est.fechaLlegadaEstimada, time: formatearHora(est.horaLlegadaEstimada) } }}
+                      {{ 'adminFlights.estimateArrivalSuggested' | translate:{ date: formatearFecha(est.fechaLlegadaEstimada), time: formatearHora(est.horaLlegadaEstimada) } }}
                     </span>
                   }
                 } @else {
@@ -347,7 +347,7 @@
             </div>
           } @else {
             <div class="estimacion-vuelo estimacion-vuelo--aviso" role="status">
-              <span>{{ 'adminFlights.estimateUnavailable' | translate }}</span>
+              <span>{{ est.mensaje || ('adminFlights.estimateUnavailable' | translate) }}</span>
             </div>
           }
         }
@@ -471,7 +471,7 @@
         {{ 'adminFlights.modalDeleteConfirm' | translate: {
           id: b.id,
           route: (b.aeropuertoOrigen?.codigoIata ?? '') + ' → ' + (b.aeropuertoDestino?.codigoIata ?? ''),
-          date: b.fechaSalida
+          date: formatearFecha(b.fechaSalida)
         } }}
       </p>
       <p class="alerta-confirmacion__advertencia">{{ 'adminFlights.modalDeleteWarning' | translate }}</p>

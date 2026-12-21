@@ -150,7 +150,7 @@
               @if (reserva.pasajes && reserva.pasajes.length > 0 && reserva.pasajes[0].vuelo; as v) {
                 <span>·</span>
                 <span>
-                  {{ v.aeropuertoOrigen?.codigoIata }} → {{ v.aeropuertoDestino?.codigoIata }} ({{ v.fechaSalida }})
+                  {{ v.aeropuertoOrigen?.codigoIata }} → {{ v.aeropuertoDestino?.codigoIata }} ({{ formatearFecha(v.fechaSalida) }})
                 </span>
               }
             </div>
@@ -696,7 +696,7 @@
                   {{ p.vuelo.aeropuertoOrigen?.ciudad }} ({{ p.vuelo.aeropuertoOrigen?.codigoIata }})
                   →
                   {{ p.vuelo.aeropuertoDestino?.ciudad }} ({{ p.vuelo.aeropuertoDestino?.codigoIata }})
-                  · {{ p.vuelo.fechaSalida }}
+                  · {{ formatearFecha(p.vuelo.fechaSalida) }}
                 </div>
               }
             </div>

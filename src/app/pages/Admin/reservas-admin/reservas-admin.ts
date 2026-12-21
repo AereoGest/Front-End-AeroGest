@@ -24,6 +24,17 @@ import { TranslatePipe } from '../../../pipes/translate.pipe';
 import { I18nService } from '../../../services/i18n';
 import type { TranslationKey } from '../../../i18n/es';
 import { DatePickerDirective } from '../../../components/date-picker/date-picker';
+import {
+  esDniValido,
+  esEmailValido,
+  esNombreValido,
+  esPasaporteValido,
+  normalizarEmail,
+  sanitizarDni,
+  sanitizarNombre,
+  sanitizarPasaporte,
+} from '../../../utils/validaciones.util';
+import { formatearFechaArg, hoyLocalIso } from '../../../utils/fechas.util';
 
 type FiltroTab = 'TODAS' | 'CONFIRMADAS' | 'PROCESANDO' | 'FINALIZADAS' | 'CANCELADAS';
 type Toast = { texto: string; tipo: 'exito' | 'info' | 'error' };
@@ -44,11 +55,6 @@ export interface PasajeroAdminForm {
   equipajeIds: number[];
 }
 
-const SOLO_LETRAS = /^\s*[a-zA-ZáéíóúÁÉÍÓÚñÑ]+(\s+[a-zA-ZáéíóúÁÉÍÓÚñÑ]+)*\s*$/;
-const DNI_REGEX = /^\d{7,8}$/;
-const PASAPORTE_REGEX = /^[A-Z0-9]{6,20}$/;
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 type CampoPasajero = 'nombre' | 'apellido' | 'fechaNacimiento' | 'documento' | 'email' | 'asiento';
 type ErroresPasajero = Partial<Record<CampoPasajero, TranslationKey>>;
 
@@ -63,18 +69,11 @@ interface ErroresEdicion {
   valor?: TranslationKey;
 }
 
-function normalizarDocumento(doc: string): string {
-  return doc.replace(/[\s.\-]/g, '').toUpperCase();
+function normalizarDocumento(doc: string, tipo: TipoDocumento): string {
+  return tipo === 'DNI' ? sanitizarDni(doc) : sanitizarPasaporte(doc);
 }
 
 const FECHA_MINIMA_NACIMIENTO = '1900-01-01';
-
-function hoyLocal(): string {
-  const hoy = new Date();
-  const mes = String(hoy.getMonth() + 1).padStart(2, '0');
-  const dia = String(hoy.getDate()).padStart(2, '0');
-  return `${hoy.getFullYear()}-${mes}-${dia}`;
-}
 
 function ayerLocal(): string {
   const ayer = new Date();
@@ -210,32 +209,29 @@ export class ReservasAdmin implements OnInit {
     /** Errores del alta, por campo y por pasajero. */
   protected readonly erroresAlta = computed<ErroresAlta>(() => {
     const intento = this.intentoGuardarAlta();
-    const hoy = hoyLocal();
+    const hoy = hoyLocalIso();
     const docsVistos = new Set<string>();
     const asientosVistos = new Set<number>();
 
     const pasajeros = this.altaPasajeros().map((p) => {
       const e: ErroresPasajero = {};
 
-      // Nombre y apellido: formato en vivo, obligatorio al guardar
       const nombre = p.nombre.trim();
-      if (nombre && !SOLO_LETRAS.test(nombre)) e.nombre = 'booking.namePattern';
+      if (nombre && !esNombreValido(nombre)) e.nombre = 'booking.namePattern';
       else if (!nombre && intento) e.nombre = 'booking.nameRequired';
 
       const apellido = p.apellido.trim();
-      if (apellido && !SOLO_LETRAS.test(apellido)) e.apellido = 'booking.lastNamePattern';
+      if (apellido && !esNombreValido(apellido)) e.apellido = 'booking.lastNamePattern';
       else if (!apellido && intento) e.apellido = 'booking.lastNameRequired';
 
-      // Fecha de nacimiento: entre 1900-01-01 y anterior a hoy
       if (p.fechaNacimiento && p.fechaNacimiento < FECHA_MINIMA_NACIMIENTO) e.fechaNacimiento = 'booking.birthDateMin';
       else if (p.fechaNacimiento && p.fechaNacimiento >= hoy) e.fechaNacimiento = 'booking.birthDateFuture';
       else if (!p.fechaNacimiento && intento) e.fechaNacimiento = 'booking.birthDateRequired';
 
-      // Documento: formato según el tipo y que no se repita entre pasajeros
-      const doc = normalizarDocumento(p.documento);
+      const esDni = p.tipoDocumento === 'DNI';
+      const doc = normalizarDocumento(p.documento, p.tipoDocumento);
       if (doc) {
-        const esDni = p.tipoDocumento === 'DNI';
-        const valido = esDni ? DNI_REGEX.test(doc) : PASAPORTE_REGEX.test(doc);
+        const valido = esDni ? esDniValido(doc) : esPasaporteValido(doc);
         if (!valido) {
           e.documento = esDni ? 'booking.dniPattern' : 'booking.passportPattern';
         } else {
@@ -247,11 +243,9 @@ export class ReservasAdmin implements OnInit {
         e.documento = 'booking.docRequired';
       }
 
-      // Email: opcional, pero si se escribe tiene que ser válido
       const email = p.email.trim();
-      if (email && !EMAIL_REGEX.test(email)) e.email = 'booking.emailInvalid';
+      if (email && !esEmailValido(email)) e.email = 'booking.emailInvalid';
 
-      // Asiento: opcional, pero no puede repetirse
       if (p.asientoId !== null && p.asientoId !== undefined) {
         const n = Number(p.asientoId);
         if (asientosVistos.has(n)) e.asiento = 'adminBookings.validationDuplicateSeat';
@@ -415,13 +409,29 @@ export class ReservasAdmin implements OnInit {
     this.altaPasajeros.update((lista) => lista.filter((_, i) => i !== index));
   }
 
-    protected actualizarPasajero<K extends keyof PasajeroAdminForm>(
+  protected actualizarPasajero<K extends keyof PasajeroAdminForm>(
     index: number,
     campo: K,
     valor: PasajeroAdminForm[K]
   ): void {
     this.altaPasajeros.update((lista) =>
-      lista.map((p, i) => (i === index ? { ...p, [campo]: valor } : p))
+      lista.map((p, i) => {
+        if (i !== index) return p;
+        if (campo === 'nombre' || campo === 'apellido') {
+          return { ...p, [campo]: sanitizarNombre(String(valor ?? '')) };
+        }
+        if (campo === 'email') {
+          return { ...p, email: normalizarEmail(String(valor ?? '')).slice(0, 150) };
+        }
+        if (campo === 'documento') {
+          return { ...p, documento: normalizarDocumento(String(valor ?? ''), p.tipoDocumento) };
+        }
+        if (campo === 'tipoDocumento') {
+          const tipo = valor as TipoDocumento;
+          return { ...p, tipoDocumento: tipo, documento: normalizarDocumento(p.documento, tipo) };
+        }
+        return { ...p, [campo]: valor };
+      })
     );
   }
 
@@ -467,9 +477,9 @@ export class ReservasAdmin implements OnInit {
       nombre: p.nombre.trim(),
       apellido: p.apellido.trim(),
       tipoDocumento: p.tipoDocumento,
-      documento: normalizarDocumento(p.documento),
+      documento: normalizarDocumento(p.documento, p.tipoDocumento),
       fechaNacimiento: p.fechaNacimiento,
-      email: p.email.trim(),
+      email: normalizarEmail(p.email),
     }));
 
     const payload: ReservaAdminRequest = {
@@ -717,13 +727,7 @@ export class ReservasAdmin implements OnInit {
   }
 
   protected formatearFecha(fecha: string): string {
-    if (!fecha) return '-';
-    const locale = this.i18n.currentLang() === 'es' ? 'es-AR' : 'en-US';
-    return new Date(fecha).toLocaleDateString(locale, {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
+    return formatearFechaArg(fecha);
   }
 
   protected etiquetaCliente(c: PersonaResumen): string {
@@ -737,7 +741,7 @@ export class ReservasAdmin implements OnInit {
     const orig = `${v.aeropuertoOrigen?.ciudad ?? ''} (${v.aeropuertoOrigen?.codigoIata ?? ''})`;
     const dest = `${v.aeropuertoDestino?.ciudad ?? ''} (${v.aeropuertoDestino?.codigoIata ?? ''})`;
     const hora = v.horaSalida ? v.horaSalida.slice(0, 5) : '';
-    return `#${v.id} · ${orig} → ${dest} · ${v.fechaSalida} ${hora} ($${v.precioVuelo})`;
+    return `#${v.id} · ${orig} → ${dest} · ${formatearFechaArg(v.fechaSalida)} ${hora} ($${v.precioVuelo})`;
   }
 
   private normalizarTexto(valor: string): string {

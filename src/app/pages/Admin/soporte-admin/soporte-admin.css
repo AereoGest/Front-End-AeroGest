@@ -40,8 +40,13 @@
   color: var(--danger);
 }
 
+:host-context(.admin-content) .container {
+  padding: 0;
+}
+
 .sa-tabs {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 4px;
   border-radius: var(--radius-md);
@@ -138,6 +143,92 @@
   background: var(--accent-soft);
   color: var(--accent-text);
   border-color: var(--accent);
+}
+
+.sa-badge--err {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: var(--danger-border);
+}
+
+.sa-hint-inline {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.sa-masked-key {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius);
+  background: var(--bg-inset);
+  color: var(--accent-text);
+  font-family: monospace;
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.sa-legal-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+
+.sa-legal-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sa-legal-meta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.sa-textarea-legal {
+  min-height: 240px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.sa-legal-history {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.sa-legal-history h4 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.sa-legal-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sa-legal-history-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 13px;
 }
 
 .sa-card-actions {
@@ -238,6 +329,23 @@
 
 .sa-modal-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .sa-row {
+    grid-template-columns: 1fr;
+  }
+  .sa-card-body {
+    min-width: 0;
+  }
+  .sa-card-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .sa-modal {
+    padding: 18px 16px;
+  }
 }

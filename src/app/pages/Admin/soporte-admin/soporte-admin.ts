@@ -1,17 +1,23 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
+import { catchError, forkJoin, of } from 'rxjs';
 import {
+  DocumentoLegal,
+  OpenRouterApiKey,
+  OpenRouterApiKeyRequest,
   SoporteConocimientoIa,
   SoporteConocimientoRequest,
   SoporteFaq,
   SoporteFaqRequest,
+  TipoDocumentoLegal,
 } from '../../../Models/Soporte';
 import { SoporteService } from '../../../services/soporte-service';
 import { TranslatePipe } from '../../../pipes/translate.pipe';
 import { I18nService } from '../../../services/i18n';
+import { formatearFechaHoraArg } from '../../../utils/fechas.util';
 
 @Component({
   selector: 'app-soporte-admin',
@@ -23,10 +29,13 @@ import { I18nService } from '../../../services/i18n';
 export class SoporteAdmin implements OnInit {
   private readonly soporteService = inject(SoporteService);
   protected readonly i18n = inject(I18nService);
+  protected readonly formatearFechaHora = formatearFechaHoraArg;
 
-  protected readonly subTab = signal<'faqs' | 'conocimiento'>('faqs');
+  protected readonly subTab = signal<'faqs' | 'conocimiento' | 'ia-keys' | 'legal'>('faqs');
   protected readonly faqs = signal<SoporteFaq[]>([]);
   protected readonly conocimiento = signal<SoporteConocimientoIa[]>([]);
+  protected readonly clavesIa = signal<OpenRouterApiKey[]>([]);
+  protected readonly historialLegal = signal<DocumentoLegal[]>([]);
   protected readonly cargando = signal(false);
   protected readonly mensajeExito = signal<string | null>(null);
   protected readonly mensajeError = signal<string | null>(null);
@@ -48,6 +57,28 @@ export class SoporteAdmin implements OnInit {
   protected readonly kContenido = signal('');
   protected readonly kActivo = signal(true);
 
+  // Modal Claves IA (múltiples API Keys)
+  protected readonly modalKeyAbierto = signal(false);
+  protected readonly editandoKeyId = signal<number | null>(null);
+  protected readonly keyEtiqueta = signal('');
+  protected readonly keyValor = signal('');
+  protected readonly keyPrioridad = signal(1);
+  protected readonly keyActiva = signal(true);
+
+  // Editor de Documentos Legales versionados (T&C + Privacidad)
+  protected readonly tipoLegalSeleccionado = signal<TipoDocumentoLegal>('TERMINOS_CONDICIONES');
+  protected readonly legalTitulo = signal('');
+  protected readonly legalContenido = signal('');
+  protected readonly guardandoLegal = signal(false);
+
+  protected readonly docLegalVigenteActual = computed(() =>
+    this.historialLegal().find((d) => d.tipo === this.tipoLegalSeleccionado() && d.activo) ?? null
+  );
+
+  protected readonly historialTipoActual = computed(() =>
+    this.historialLegal().filter((d) => d.tipo === this.tipoLegalSeleccionado())
+  );
+
   protected readonly guardando = signal(false);
   protected readonly errorForm = signal<string | null>(null);
 
@@ -57,15 +88,18 @@ export class SoporteAdmin implements OnInit {
 
   protected cargarTodo(): void {
     this.cargando.set(true);
-    this.soporteService.obtenerTodasFaqsAdmin().subscribe({
-      next: (lista) => this.faqs.set(lista ?? []),
-      error: () => this.faqs.set([]),
-    });
-    this.soporteService
-      .obtenerConocimientoAdmin()
-      .subscribe({
-        next: (lista) => this.conocimiento.set(lista ?? []),
-        error: () => this.conocimiento.set([]),
+    forkJoin({
+      faqs: this.soporteService.obtenerTodasFaqsAdmin().pipe(catchError(() => of([] as SoporteFaq[]))),
+      conocimiento: this.soporteService.obtenerConocimientoAdmin().pipe(catchError(() => of([] as SoporteConocimientoIa[]))),
+      claves: this.soporteService.obtenerClavesIaAdmin().pipe(catchError(() => of([] as OpenRouterApiKey[]))),
+      legal: this.soporteService.obtenerHistorialLegalAdmin().pipe(catchError(() => of([] as DocumentoLegal[]))),
+    })
+      .subscribe(({ faqs, conocimiento, claves, legal }) => {
+        this.faqs.set(faqs ?? []);
+        this.conocimiento.set(conocimiento ?? []);
+        this.clavesIa.set(claves ?? []);
+        this.historialLegal.set(legal ?? []);
+        this.cargarEditorLegalDesdeVigente();
       })
       .add(() => this.cargando.set(false));
   }
@@ -96,17 +130,26 @@ export class SoporteAdmin implements OnInit {
   }
 
   protected guardarFaq(): void {
-    if (!this.fPregunta().trim() || !this.fRespuesta().trim() || !this.fCategoria().trim()) {
-      this.errorForm.set(this.i18n.t('support.errRequired'));
+    const pregunta = this.fPregunta().trim();
+    const respuesta = this.fRespuesta().trim();
+    const categoria = this.fCategoria().trim();
+    const orden = Number(this.fOrden() ?? 0);
+
+    if (pregunta.length < 5 || respuesta.length < 5 || categoria.length < 2) {
+      this.errorForm.set(this.i18n.t('supportAdmin.errMinLengths'));
+      return;
+    }
+    if (!Number.isInteger(orden) || orden < 0) {
+      this.errorForm.set(this.i18n.t('supportAdmin.errOrderInvalid'));
       return;
     }
 
     const req: SoporteFaqRequest = {
-      pregunta: this.fPregunta().trim(),
-      respuesta: this.fRespuesta().trim(),
-      categoria: this.fCategoria().trim(),
+      pregunta,
+      respuesta,
+      categoria,
       palabrasClave: this.fPalabrasClave().trim() || null,
-      orden: Number(this.fOrden() ?? 0),
+      orden,
       activa: this.fActiva(),
     };
 
@@ -164,14 +207,16 @@ export class SoporteAdmin implements OnInit {
   }
 
   protected guardarConocimiento(): void {
-    if (!this.kTitulo().trim() || !this.kContenido().trim()) {
-      this.errorForm.set(this.i18n.t('support.errRequired'));
+    const titulo = this.kTitulo().trim();
+    const contenido = this.kContenido().trim();
+    if (titulo.length < 3 || contenido.length < 10) {
+      this.errorForm.set(this.i18n.t('supportAdmin.errKnowledgeMin'));
       return;
     }
 
     const req: SoporteConocimientoRequest = {
-      titulo: this.kTitulo().trim(),
-      contenido: this.kContenido().trim(),
+      titulo,
+      contenido,
       activo: this.kActivo(),
     };
 
@@ -210,6 +255,142 @@ export class SoporteAdmin implements OnInit {
         this.mensajeError.set(err.error?.message || this.i18n.t('common.error'));
       },
     });
+  }
+
+  // ── ABM Múltiples Claves API IA (OpenRouter failover cifrado en backend) ──
+  protected abrirNuevaClaveIa(): void {
+    this.editandoKeyId.set(null);
+    this.keyEtiqueta.set('');
+    this.keyValor.set('');
+    this.keyPrioridad.set(this.clavesIa().length + 1);
+    this.keyActiva.set(true);
+    this.errorForm.set(null);
+    this.modalKeyAbierto.set(true);
+  }
+
+  protected abrirEditarClaveIa(key: OpenRouterApiKey): void {
+    this.editandoKeyId.set(key.id);
+    this.keyEtiqueta.set(key.etiqueta);
+    this.keyValor.set(''); // Nunca se reexpone la clave real; dejar vacío para conservarla
+    this.keyPrioridad.set(key.prioridad);
+    this.keyActiva.set(key.activa);
+    this.errorForm.set(null);
+    this.modalKeyAbierto.set(true);
+  }
+
+  protected guardarClaveIa(): void {
+    const etiqueta = this.keyEtiqueta().trim();
+    const apiKey = this.keyValor().trim();
+    const prioridad = Number(this.keyPrioridad() ?? 1);
+    const id = this.editandoKeyId();
+
+    if (etiqueta.length < 2) {
+      this.errorForm.set(this.i18n.t('supportAdmin.aiKeyLabelErr'));
+      return;
+    }
+    if (!id && apiKey.length < 10) {
+      this.errorForm.set(this.i18n.t('supportAdmin.aiKeyValueErr'));
+      return;
+    }
+    if (!Number.isInteger(prioridad) || prioridad < 1 || prioridad > 100) {
+      this.errorForm.set(this.i18n.t('supportAdmin.aiKeyPriorityErr'));
+      return;
+    }
+
+    const req: OpenRouterApiKeyRequest = {
+      etiqueta,
+      prioridad,
+      activa: this.keyActiva(),
+      ...(apiKey ? { apiKey } : {}),
+    };
+
+    this.guardando.set(true);
+    this.errorForm.set(null);
+    const peticion$ = id
+      ? this.soporteService.actualizarClaveIa(id, req)
+      : this.soporteService.crearClaveIa(req);
+
+    peticion$
+      .subscribe({
+        next: (guardada) => {
+          if (id) {
+            this.clavesIa.update((l) => l.map((k) => (k.id === id ? guardada : k)));
+          } else {
+            this.clavesIa.update((l) => [...l, guardada].sort((a, b) => a.prioridad - b.prioridad));
+          }
+          this.modalKeyAbierto.set(false);
+          this.mostrarExito(this.i18n.t('supportAdmin.saved'));
+        },
+        error: (err: HttpErrorResponse) => {
+          this.errorForm.set(err.error?.message || this.i18n.t('common.error'));
+        },
+      })
+      .add(() => this.guardando.set(false));
+  }
+
+  protected toggleClaveIa(key: OpenRouterApiKey): void {
+    this.soporteService.cambiarEstadoClaveIa(key.id, !key.activa).subscribe({
+      next: (actualizada) => {
+        this.clavesIa.update((l) => l.map((k) => (k.id === key.id ? actualizada : k)));
+        this.mostrarExito(this.i18n.t('supportAdmin.saved'));
+      },
+      error: (err: HttpErrorResponse) => {
+        this.mensajeError.set(err.error?.message || this.i18n.t('common.error'));
+      },
+    });
+  }
+
+  protected eliminarClaveIa(key: OpenRouterApiKey): void {
+    this.soporteService.eliminarClaveIa(key.id).subscribe({
+      next: () => {
+        this.clavesIa.update((l) => l.filter((k) => k.id !== key.id));
+        this.mostrarExito(this.i18n.t('supportAdmin.deleted'));
+      },
+      error: (err: HttpErrorResponse) => {
+        this.mensajeError.set(err.error?.message || this.i18n.t('common.error'));
+      },
+    });
+  }
+
+  // ── Editor de Documentos Legales versionados (T&C / Política de Privacidad) ──
+  protected seleccionarTipoLegal(tipo: TipoDocumentoLegal): void {
+    this.tipoLegalSeleccionado.set(tipo);
+    this.cargarEditorLegalDesdeVigente();
+  }
+
+  private cargarEditorLegalDesdeVigente(): void {
+    const vigente = this.docLegalVigenteActual();
+    this.legalTitulo.set(vigente?.titulo ?? '');
+    this.legalContenido.set(vigente?.contenido ?? '');
+  }
+
+  protected publicarDocumentoLegal(): void {
+    const titulo = this.legalTitulo().trim();
+    const contenido = this.legalContenido().trim();
+    if (titulo.length < 3 || contenido.length < 20) {
+      this.mensajeError.set(this.i18n.t('supportAdmin.legalMinErr'));
+      return;
+    }
+
+    this.guardandoLegal.set(true);
+    this.mensajeError.set(null);
+    this.soporteService
+      .publicarDocumentoLegal(this.tipoLegalSeleccionado(), { titulo, contenido })
+      .subscribe({
+        next: (publicado) => {
+          this.historialLegal.update((lista) => [
+            publicado,
+            ...lista.map((d) => (d.tipo === publicado.tipo ? { ...d, activo: false } : d)),
+          ]);
+          this.mostrarExito(
+            this.i18n.t('supportAdmin.legalPublished', { version: String(publicado.version) })
+          );
+        },
+        error: (err: HttpErrorResponse) => {
+          this.mensajeError.set(err.error?.message || this.i18n.t('common.error'));
+        },
+      })
+      .add(() => this.guardandoLegal.set(false));
   }
 
   private mostrarExito(msg: string): void {

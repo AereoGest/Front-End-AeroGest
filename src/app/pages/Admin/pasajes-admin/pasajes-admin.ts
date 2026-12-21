@@ -20,6 +20,17 @@ import { TIPOS_DOCUMENTO, TipoDocumento } from '../../../Models/Perfil';
 import { TranslatePipe } from '../../../pipes/translate.pipe';
 import { I18nService } from '../../../services/i18n';
 import type { TranslationKey } from '../../../i18n/es';
+import {
+  esDniValido,
+  esEmailValido,
+  esNombreValido,
+  esPasaporteValido,
+  normalizarEmail,
+  sanitizarDni,
+  sanitizarNombre,
+  sanitizarPasaporte,
+} from '../../../utils/validaciones.util';
+import { formatearFechaArg, hoyLocalIso } from '../../../utils/fechas.util';
 
 export interface PasajeConReserva {
   reserva: Reserva;
@@ -31,23 +42,11 @@ type Toast = { texto: string; tipo: 'exito' | 'info' | 'error' };
 // Debe coincidir con la duración de las animaciones overlay-out / modal-out del CSS (igual que vuelos-admin)
 const DURACION_CIERRE_MS = 400;
 
-const SOLO_LETRAS = /^\s*[a-zA-ZáéíóúÁÉÍÓÚñÑ]+(\s+[a-zA-ZáéíóúÁÉÍÓÚñÑ]+)*\s*$/;
-const DNI_REGEX = /^\d{7,8}$/;
-const PASAPORTE_REGEX = /^[A-Z0-9]{6,20}$/;
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 type CampoPasaje = 'nombre' | 'apellido' | 'fechaNacimiento' | 'documento' | 'email';
 type ErroresPasaje = Partial<Record<CampoPasaje, TranslationKey>>;
 
-function normalizarDocumento(doc: string): string {
-  return doc.replace(/[\s.\-]/g, '').toUpperCase();
-}
-
-function hoyLocal(): string {
-  const hoy = new Date();
-  const mes = String(hoy.getMonth() + 1).padStart(2, '0');
-  const dia = String(hoy.getDate()).padStart(2, '0');
-  return `${hoy.getFullYear()}-${mes}-${dia}`;
+function normalizarDocumento(doc: string, tipo: TipoDocumento): string {
+  return tipo === 'DNI' ? sanitizarDni(doc) : sanitizarPasaporte(doc);
 }
 
 @Component({
@@ -64,7 +63,7 @@ export class PasajesAdmin implements OnInit {
   private readonly asistenciaService = inject(AsistenciaService);
   protected readonly i18n = inject(I18nService);
   protected readonly fechaMinimaNacimiento = '1900-01-01';
-  protected readonly fechaMaximaNacimiento = hoyLocal();
+  protected readonly fechaMaximaNacimiento = hoyLocalIso();
 
   protected readonly tiposDocumento = TIPOS_DOCUMENTO;
   protected readonly clasesVuelo: readonly ClaseVuelo[] = ['ECONOMICA', 'TURISTA', 'BUSINESS', 'PRIMERA'];
@@ -155,36 +154,52 @@ export class PasajesAdmin implements OnInit {
     const e: ErroresPasaje = {};
     const intento = this.intentoGuardar();
 
-    // Nombre y apellido: formato en vivo, obligatorio al guardar
     const nombre = this.editNombre().trim();
-    if (nombre && !SOLO_LETRAS.test(nombre)) e.nombre = 'booking.namePattern';
+    if (nombre && !esNombreValido(nombre)) e.nombre = 'booking.namePattern';
     else if (!nombre && intento) e.nombre = 'booking.nameRequired';
 
     const apellido = this.editApellido().trim();
-    if (apellido && !SOLO_LETRAS.test(apellido)) e.apellido = 'booking.lastNamePattern';
+    if (apellido && !esNombreValido(apellido)) e.apellido = 'booking.lastNamePattern';
     else if (!apellido && intento) e.apellido = 'booking.lastNameRequired';
 
-    // Fecha de nacimiento: opcional, pero si está tiene que ser desde 01/01/1900 y anterior a hoy
     const fechaNac = this.editFechaNacimiento();
     if (fechaNac && fechaNac < '1900-01-01') e.fechaNacimiento = 'booking.birthDateMin';
-    else if (fechaNac && fechaNac >= hoyLocal()) e.fechaNacimiento = 'booking.birthDateFuture';
+    else if (fechaNac && fechaNac >= hoyLocalIso()) e.fechaNacimiento = 'booking.birthDateFuture';
 
-    // Documento: formato según el tipo, obligatorio al guardar
-    const doc = normalizarDocumento(this.editDocumento());
     const esDni = this.editTipoDocumento() === 'DNI';
+    const doc = normalizarDocumento(this.editDocumento(), this.editTipoDocumento());
     if (doc) {
-      const valido = esDni ? DNI_REGEX.test(doc) : PASAPORTE_REGEX.test(doc);
+      const valido = esDni ? esDniValido(doc) : esPasaporteValido(doc);
       if (!valido) e.documento = esDni ? 'booking.dniPattern' : 'booking.passportPattern';
     } else if (intento) {
       e.documento = 'booking.docRequired';
     }
 
-    // Email: opcional, pero si se escribe tiene que ser válido
     const email = this.editEmail().trim();
-    if (email && !EMAIL_REGEX.test(email)) e.email = 'booking.emailInvalid';
+    if (email && !esEmailValido(email)) e.email = 'booking.emailInvalid';
 
     return e;
   });
+
+  protected onNombreEditInput(valor: string): void {
+    this.editNombre.set(sanitizarNombre(valor));
+  }
+
+  protected onApellidoEditInput(valor: string): void {
+    this.editApellido.set(sanitizarNombre(valor));
+  }
+
+  protected onDocEditInput(valor: string): void {
+    this.editDocumento.set(normalizarDocumento(valor, this.editTipoDocumento()));
+  }
+
+  protected onEmailEditInput(valor: string): void {
+    this.editEmail.set(normalizarEmail(valor).slice(0, 150));
+  }
+
+  protected formatearFecha(iso: string | null | undefined): string {
+    return formatearFechaArg(iso);
+  }
 
   protected readonly hayErroresEdicion = computed(() => Object.keys(this.erroresEdicion()).length > 0);
 
@@ -297,9 +312,9 @@ export class PasajesAdmin implements OnInit {
       nombre: this.editNombre().trim(),
       apellido: this.editApellido().trim(),
       tipoDocumento: this.editTipoDocumento(),
-      documento: normalizarDocumento(this.editDocumento()),
+      documento: normalizarDocumento(this.editDocumento(), this.editTipoDocumento()),
       fechaNacimiento: fechaNac || null,
-      email: this.editEmail().trim() || null,
+      email: normalizarEmail(this.editEmail()) || null,
     };
 
     this.guardandoEdicion.set(true);

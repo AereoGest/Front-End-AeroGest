@@ -24,9 +24,15 @@
     <button type="button" class="tab-btn" [class.active]="subTab() === 'conocimiento'" (click)="subTab.set('conocimiento')">
       {{ 'supportAdmin.tabKnowledge' | translate }} ({{ conocimiento().length }})
     </button>
+    <button type="button" class="tab-btn" [class.active]="subTab() === 'ia-keys'" (click)="subTab.set('ia-keys')">
+      {{ 'supportAdmin.tabAiKeys' | translate }} ({{ clavesIa().length }})
+    </button>
+    <button type="button" class="tab-btn" [class.active]="subTab() === 'legal'" (click)="subTab.set('legal')">
+      {{ 'supportAdmin.tabLegal' | translate }}
+    </button>
   </div>
 
-  <!-- FAQs en BDD -->
+  <!-- FAQs -->
   @if (subTab() === 'faqs') {
     <div class="sa-toolbar">
       <button type="button" class="btn btn-dark" (click)="abrirNuevaFaq()">
@@ -64,7 +70,7 @@
     }
   }
 
-  <!-- Conocimiento personalizado para OpenRouter -->
+  <!-- Conocimiento personalizado para el asistente virtual -->
   @if (subTab() === 'conocimiento') {
     <div class="sa-toolbar">
       <button type="button" class="btn btn-dark" (click)="abrirNuevoConocimiento()">
@@ -101,6 +107,127 @@
     }
   }
 
+  <!-- Múltiples API Keys de IA (cifradas en backend y mostradas enmascaradas) -->
+  @if (subTab() === 'ia-keys') {
+    <div class="sa-toolbar sa-toolbar--split">
+      <p class="sa-hint-inline">{{ 'supportAdmin.aiKeysHint' | translate }}</p>
+      <button type="button" class="btn btn-dark" (click)="abrirNuevaClaveIa()">
+        {{ 'supportAdmin.newAiKey' | translate }}
+      </button>
+    </div>
+
+    @if (clavesIa().length === 0) {
+      <p class="sa-empty">{{ 'supportAdmin.emptyAiKeys' | translate }}</p>
+    } @else {
+      <div class="sa-list">
+        @for (key of clavesIa(); track key.id) {
+          <article class="sa-card" [class.inactiva]="!key.activa">
+            <div class="sa-card-body">
+              <div class="sa-badges">
+                <span class="sa-badge">{{ 'supportAdmin.aiKeyPriority' | translate }} #{{ key.prioridad }}</span>
+                <span class="sa-badge" [class.sa-badge--ok]="key.estado === 'OPERATIVA'" [class.sa-badge--err]="key.estado === 'INVALIDA' || key.estado === 'SIN_CREDITOS' || key.estado === 'ERROR'">
+                  {{ key.estado }}
+                </span>
+                <span class="sa-badge" [class.sa-badge--ok]="key.activa">
+                  {{ key.activa ? ('supportAdmin.faqActive' | translate) : ('adminDiscounts.statusInactive' | translate) }}
+                </span>
+              </div>
+              <h3>{{ key.etiqueta }} <code class="sa-masked-key">{{ key.claveEnmascarada }}</code></h3>
+              <p class="sa-key-stats">
+                {{ 'supportAdmin.aiKeySuccesses' | translate }}: <strong>{{ key.totalExitos }}</strong> ·
+                {{ 'supportAdmin.aiKeyErrors' | translate }}: <strong>{{ key.totalErrores }}</strong>
+                @if (key.ultimoUso) { · {{ 'supportAdmin.aiKeyLastUsed' | translate }}: {{ formatearFechaHora(key.ultimoUso) }} }
+              </p>
+              @if (key.ultimoError) {
+                <p class="sa-key-error">{{ key.ultimoError }}</p>
+              }
+            </div>
+            <div class="sa-card-actions">
+              <button type="button" class="btn-accion" (click)="toggleClaveIa(key)">
+                {{ (key.activa ? 'alerts.pause' : 'alerts.activate') | translate }}
+              </button>
+              <button type="button" class="btn-accion" (click)="abrirEditarClaveIa(key)">
+                {{ 'supportAdmin.edit' | translate }}
+              </button>
+              <button type="button" class="btn-accion btn-accion--danger" (click)="eliminarClaveIa(key)">
+                {{ 'supportAdmin.delete' | translate }}
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+
+  <!-- Documentos Legales versionados (Términos y Política de Privacidad) -->
+  @if (subTab() === 'legal') {
+    <div class="sa-legal-panel">
+      <div class="sa-legal-selector">
+        <button
+          type="button"
+          class="tab-btn"
+          [class.active]="tipoLegalSeleccionado() === 'TERMINOS_CONDICIONES'"
+          (click)="seleccionarTipoLegal('TERMINOS_CONDICIONES')">
+          {{ 'legal.termsTab' | translate }}
+        </button>
+        <button
+          type="button"
+          class="tab-btn"
+          [class.active]="tipoLegalSeleccionado() === 'POLITICA_PRIVACIDAD'"
+          (click)="seleccionarTipoLegal('POLITICA_PRIVACIDAD')">
+          {{ 'legal.privacyTab' | translate }}
+        </button>
+      </div>
+
+      @if (docLegalVigenteActual(); as vigente) {
+        <p class="sa-legal-meta">
+          {{ 'legal.versionLabel' | translate:{ version: vigente.version } }} ·
+          {{ 'legal.updatedAt' | translate }} {{ formatearFechaHora(vigente.fechaPublicacion) }}
+          @if (vigente.actualizadoPor) { · {{ vigente.actualizadoPor }} }
+        </p>
+      }
+
+      <p class="sa-hint-inline">{{ 'supportAdmin.legalPublishHint' | translate }}</p>
+
+      <label class="sa-field">
+        <span>{{ 'supportAdmin.legalTitle' | translate }}</span>
+        <input type="text" class="sa-input" maxlength="200"
+          [ngModel]="legalTitulo()" (ngModelChange)="legalTitulo.set($event)" />
+      </label>
+
+      <label class="sa-field">
+        <span>{{ 'supportAdmin.legalContent' | translate }} ({{ legalContenido().length }}/50000)</span>
+        <textarea rows="12" class="sa-input sa-textarea-legal" maxlength="50000"
+          [ngModel]="legalContenido()" (ngModelChange)="legalContenido.set($event)"></textarea>
+      </label>
+
+      <div class="sa-toolbar">
+        <button
+          type="button"
+          class="btn btn-dark"
+          [disabled]="guardandoLegal()"
+          (click)="publicarDocumentoLegal()">
+          {{ (guardandoLegal() ? 'supportAdmin.saving' : 'supportAdmin.legalPublishBtn') | translate }}
+        </button>
+      </div>
+
+      @if (historialTipoActual().length > 0) {
+        <div class="sa-legal-history">
+          <h4>{{ 'supportAdmin.legalHistory' | translate }}</h4>
+          <ul>
+            @for (doc of historialTipoActual(); track doc.id) {
+              <li>
+                <strong>v{{ doc.version }}</strong> — {{ doc.titulo }}
+                ({{ formatearFechaHora(doc.fechaPublicacion) }})
+                @if (doc.activo) { <span class="sa-badge sa-badge--ok">{{ 'supportAdmin.legalCurrent' | translate }}</span> }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  }
+
   <!-- Modal Alta/Edición FAQ -->
   @if (modalFaqAbierto()) {
     <div class="sa-overlay" (click)="modalFaqAbierto.set(false)">
@@ -108,14 +235,14 @@
         <h3>{{ (editandoFaqId() ? 'supportAdmin.edit' : 'supportAdmin.newFaq') | translate }}</h3>
 
         <label class="sa-field">
-          <span>{{ 'supportAdmin.faqQuestion' | translate }}</span>
+          <span>{{ 'supportAdmin.faqQuestion' | translate }} ({{ fPregunta().length }}/500)</span>
           <input type="text" class="sa-input" maxlength="500"
             [ngModel]="fPregunta()" (ngModelChange)="fPregunta.set($event)" />
         </label>
 
         <label class="sa-field">
-          <span>{{ 'supportAdmin.faqAnswer' | translate }}</span>
-          <textarea rows="4" class="sa-input"
+          <span>{{ 'supportAdmin.faqAnswer' | translate }} ({{ fRespuesta().length }}/4000)</span>
+          <textarea rows="4" class="sa-input" maxlength="4000"
             [ngModel]="fRespuesta()" (ngModelChange)="fRespuesta.set($event)"></textarea>
         </label>
 
@@ -127,7 +254,7 @@
           </label>
           <label class="sa-field">
             <span>{{ 'supportAdmin.faqOrder' | translate }}</span>
-            <input type="number" class="sa-input"
+            <input type="number" min="0" step="1" class="sa-input"
               [ngModel]="fOrden()" (ngModelChange)="fOrden.set($event)" />
           </label>
         </div>
@@ -166,14 +293,14 @@
         <h3>{{ (editandoKnId() ? 'supportAdmin.edit' : 'supportAdmin.newKnowledge') | translate }}</h3>
 
         <label class="sa-field">
-          <span>{{ 'supportAdmin.knTitle' | translate }}</span>
+          <span>{{ 'supportAdmin.knTitle' | translate }} ({{ kTitulo().length }}/200)</span>
           <input type="text" class="sa-input" maxlength="200"
             [ngModel]="kTitulo()" (ngModelChange)="kTitulo.set($event)" />
         </label>
 
         <label class="sa-field">
-          <span>{{ 'supportAdmin.knContent' | translate }}</span>
-          <textarea rows="5" class="sa-input"
+          <span>{{ 'supportAdmin.knContent' | translate }} ({{ kContenido().length }}/5000)</span>
+          <textarea rows="5" class="sa-input" maxlength="5000"
             [ngModel]="kContenido()" (ngModelChange)="kContenido.set($event)"></textarea>
         </label>
 
@@ -191,6 +318,53 @@
             {{ 'common.cancel' | translate }}
           </button>
           <button type="button" class="btn btn-dark" [disabled]="guardando()" (click)="guardarConocimiento()">
+            {{ (guardando() ? 'supportAdmin.saving' : 'supportAdmin.save') | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal Alta/Edición Clave IA -->
+  @if (modalKeyAbierto()) {
+    <div class="sa-overlay" (click)="modalKeyAbierto.set(false)">
+      <div class="sa-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <h3>{{ (editandoKeyId() ? 'supportAdmin.editAiKey' : 'supportAdmin.newAiKey') | translate }}</h3>
+
+        <label class="sa-field">
+          <span>{{ 'supportAdmin.aiKeyLabel' | translate }}</span>
+          <input type="text" class="sa-input" maxlength="100" placeholder="Ej. Cuenta principal"
+            [ngModel]="keyEtiqueta()" (ngModelChange)="keyEtiqueta.set($event)" />
+        </label>
+
+        <label class="sa-field">
+          <span>{{ 'supportAdmin.aiKeyValue' | translate }}</span>
+          <input type="password" class="sa-input" autocomplete="off"
+            [placeholder]="editandoKeyId() ? ('supportAdmin.aiKeyKeepPlaceholder' | translate) : 'sk-or-v1-...'"
+            [ngModel]="keyValor()" (ngModelChange)="keyValor.set($event)" />
+        </label>
+
+        <div class="sa-row">
+          <label class="sa-field">
+            <span>{{ 'supportAdmin.aiKeyPriority' | translate }} (1-100)</span>
+            <input type="number" min="1" max="100" step="1" class="sa-input"
+              [ngModel]="keyPrioridad()" (ngModelChange)="keyPrioridad.set($event)" />
+          </label>
+          <label class="sa-check sa-check--aligned">
+            <input type="checkbox" [checked]="keyActiva()" (change)="keyActiva.set($any($event.target).checked)" />
+            <span>{{ 'supportAdmin.faqActive' | translate }}</span>
+          </label>
+        </div>
+
+        @if (errorForm()) {
+          <p class="sa-alert sa-alert--err" role="alert">{{ errorForm() }}</p>
+        }
+
+        <div class="sa-modal-actions">
+          <button type="button" class="btn-accion" (click)="modalKeyAbierto.set(false)">
+            {{ 'common.cancel' | translate }}
+          </button>
+          <button type="button" class="btn btn-dark" [disabled]="guardando()" (click)="guardarClaveIa()">
             {{ (guardando() ? 'supportAdmin.saving' : 'supportAdmin.save') | translate }}
           </button>
         </div>

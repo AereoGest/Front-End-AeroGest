@@ -14,6 +14,7 @@ import { DatePickerDirective } from '../../../components/date-picker/date-picker
 import { FiltroEntradaDirective } from '../../../directives/filtro-entrada';
 import { I18nService } from '../../../services/i18n';
 import type { TranslationKey } from '../../../i18n/es';
+import { formatearDuracionVuelo, formatearFechaArg } from '../../../utils/fechas.util';
 
 type FiltroEstado = 'TODOS' | 'ACTIVOS' | 'INACTIVOS';
 type ModoFormulario = 'ALTA' | 'EDICION';
@@ -119,6 +120,9 @@ export class VuelosAdmin implements OnInit {
   protected readonly estimacion = signal<EstimacionDuracionVuelo | null>(null);
   protected readonly calculandoEstimacion = signal(false);
   protected readonly llegadaEditadaManualmente = signal(false);
+  protected readonly llegadaAutocompletada = signal(false);
+  private firmaRutaInicialEdicion: string | null = null;
+  protected readonly formatearFecha = formatearFechaArg;
   private readonly estimacion$ = new Subject<{
     origenId: number;
     destinoId: number;
@@ -333,6 +337,7 @@ export class VuelosAdmin implements OnInit {
     () =>
       !this.guardando() &&
       !this.validandoServidor() &&
+      !this.calculandoEstimacion() &&
       !this.hayErroresLocales() &&
       !this.errorServidor()
   );
@@ -401,6 +406,12 @@ export class VuelosAdmin implements OnInit {
           !this.llegadaEditadaManualmente()
         ) {
           this.aplicarLlegadaDesdeEstimacion(res);
+        } else if (res && !res.estimable && this.llegadaAutocompletada() && !this.llegadaEditadaManualmente()) {
+          // Si cambió a una ruta sin coordenadas, limpiar la llegada autocompletada previa
+          this.fFechaLlegada.set('');
+          this.fLlegadaHora.set('');
+          this.fLlegadaMin.set('');
+          this.llegadaAutocompletada.set(false);
         }
       });
 
@@ -413,6 +424,14 @@ export class VuelosAdmin implements OnInit {
       const horaSalida = this.horaSalida();
       const origen = this.aeropuertoPorId(origenId);
       const destino = this.aeropuertoPorId(destinoId);
+
+      // Si el admin cambia aeropuertos, escala o salida durante la edición o el alta,
+      // reactivar el cálculo automático de llegada.
+      const firmaActual = `${origenId ?? ''}|${destinoId ?? ''}|${escala}|${fechaSalida}|${horaSalida}`;
+      if (modo === 'EDICION' && this.firmaRutaInicialEdicion !== null && firmaActual !== this.firmaRutaInicialEdicion) {
+        this.firmaRutaInicialEdicion = firmaActual;
+        this.llegadaEditadaManualmente.set(false);
+      }
 
       if (!modo || !origenId || !destinoId || origenId === destinoId || (origen && destino && this.mismaCiudad(origen, destino))) {
         this.estimacion$.next(null);
@@ -510,12 +529,7 @@ export class VuelosAdmin implements OnInit {
   }
 
   protected duracion(vuelo: Vuelo): string {
-    const salida = new Date(`${vuelo.fechaSalida}T${vuelo.horaSalida}`);
-    const llegada = new Date(`${vuelo.fechaLlegada}T${vuelo.horaLlegada}`);
-    const minutos = Math.max(0, Math.round((llegada.getTime() - salida.getTime()) / 60000));
-    const horas = Math.floor(minutos / 60);
-    const resto = minutos % 60;
-    return `${horas}h ${resto.toString().padStart(2, '0')}m`;
+    return formatearDuracionVuelo(vuelo);
   }
 
   private normalizar(valor: string): string {
@@ -601,7 +615,12 @@ export class VuelosAdmin implements OnInit {
     this.impactoCancelacion.set(null);
     this.estimacion.set(null);
     this.calculandoEstimacion.set(false);
-    // En edición respetamos la llegada ya guardada hasta que el admin aplique la estimación.
+    this.llegadaAutocompletada.set(false);
+    // En edición respetamos la llegada ya guardada hasta que el admin cambie aeropuertos/salida/escala o aplique la estimación.
+    const horaSalInit = sh && sm ? `${sh}:${sm}` : '';
+    this.firmaRutaInicialEdicion = vuelo
+      ? `${vuelo.aeropuertoOrigen?.id ?? ''}|${vuelo.aeropuertoDestino?.id ?? ''}|${!!vuelo.escala}|${vuelo.fechaSalida ?? ''}|${horaSalInit}`
+      : null;
     this.llegadaEditadaManualmente.set(!!vuelo);
   }
 
@@ -647,6 +666,7 @@ export class VuelosAdmin implements OnInit {
     this.fFechaLlegada.set(est.fechaLlegadaEstimada);
     this.fLlegadaHora.set(lh);
     this.fLlegadaMin.set(lm);
+    this.llegadaAutocompletada.set(true);
   }
 
   protected llegadaCoincideConEstimacion(): boolean {

@@ -71,6 +71,7 @@
             <th>{{ 'adminAirports.name' | translate }}</th>
             <th>{{ 'adminAirports.city' | translate }}</th>
             <th>{{ 'adminAirports.country' | translate }}</th>
+            <th>{{ 'adminAirports.coordsCol' | translate }}</th>
             <th class="tabla__col-acciones">{{ 'adminAirports.colActions' | translate }}</th>
           </tr>
         </thead>
@@ -81,6 +82,13 @@
               <td>{{ a.nombre }}</td>
               <td>{{ a.ciudad }}</td>
               <td>{{ a.pais }}</td>
+              <td>
+                @if (a.latitud != null && a.longitud != null) {
+                  <span class="coords-ok">{{ a.latitud | number:'1.2-2' }}, {{ a.longitud | number:'1.2-2' }}</span>
+                } @else {
+                  <span class="coords-missing">—</span>
+                }
+              </td>
               <td class="tabla__acciones">
                 <button type="button" class="btn-accion" (click)="abrirModalEdicion(a)">
                   {{ 'adminAirports.edit' | translate }}
@@ -120,9 +128,9 @@
           </div>
         }
 
-        <form (ngSubmit)="guardar()" class="modal-form">
+        <form (ngSubmit)="guardar()" class="modal-form" novalidate>
           <div class="field">
-            <input id="form-nombre" class="field-input" type="text" placeholder=" " name="formNombre"
+            <input id="form-nombre" class="field-input" type="text" placeholder=" " maxlength="150" name="formNombre"
                    [attr.aria-invalid]="!!err.nombre"
                    [ngModel]="formNombre()" (ngModelChange)="formNombre.set($event)" />
             <label class="field-label" for="form-nombre">{{ 'adminAirports.name' | translate }}</label>
@@ -132,7 +140,7 @@
           <div class="field">
             <input id="form-iata" class="field-input" type="text" placeholder=" " maxlength="3" name="formCodigoIata"
                    [attr.aria-invalid]="!!err.iata"
-                   [ngModel]="formCodigoIata()" (ngModelChange)="formCodigoIata.set($event)" />
+                   [ngModel]="formCodigoIata()" (ngModelChange)="formCodigoIata.set(($event || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3))" />
             <label class="field-label" for="form-iata">{{ 'adminAirports.iata' | translate }}</label>
             @if (err.iata; as e) { <p class="field-error">{{ e | translate }}</p> }
           </div>

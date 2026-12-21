@@ -10,6 +10,8 @@ import { Vuelo } from '../../../Models/Vuelo';
 import { TranslatePipe } from '../../../pipes/translate.pipe';
 import { I18nService } from '../../../services/i18n';
 import type { TranslationKey } from '../../../i18n/es';
+import { FiltroEntradaDirective } from '../../../directives/filtro-entrada';
+import { MODELO_AVION_REGEX } from '../../../utils/validaciones.util';
 
 type FiltroEstado = 'OPERATIVOS' | 'MANTENIMIENTO' | 'BAJA' | 'TODOS';
 type ModoFormulario = 'ALTA' | 'EDICION';
@@ -20,6 +22,8 @@ type Toast = { texto: string; tipo: 'exito' | 'info' | 'error' };
 // Matrícula argentina (LV- + 3 letras, ej. LV-KFX) o formato interno (LV-A + números, ej. LV-A25)
 const PATRON_IDENTIFICADOR = /^LV-(A\d+|[A-Z]{3})$/;
 const MAX_CAPACIDAD_PASAJEROS = 900;
+const MIN_CAPACIDAD_BODEGA = 1;
+const MAX_CAPACIDAD_BODEGA = 500000;
 const MAX_LARGO_MODELO = 100;
 
 // Vuelos que todavía ocupan al avión (si no finalizaron)
@@ -31,7 +35,7 @@ const DURACION_CIERRE_MS = 400;
 @Component({
   selector: 'app-aviones-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, TranslatePipe, FiltroEntradaDirective],
   templateUrl: './aviones-admin.html',
   styleUrl: './aviones-admin.css',
 })
@@ -113,16 +117,30 @@ export class AvionesAdmin implements OnInit {
       }
     }
 
-    if (this.fModelo().trim().length > MAX_LARGO_MODELO) e.modelo = 'adminPlanes.errorModelLength';
+    const modeloTrim = this.fModelo().trim();
+    if (modeloTrim.length > MAX_LARGO_MODELO) {
+      e.modelo = 'adminPlanes.errorModelLength';
+    } else if (modeloTrim.length > 0 && !MODELO_AVION_REGEX.test(modeloTrim)) {
+      e.modelo = 'adminPlanes.errorModelInvalid';
+    }
 
     const pasajeros = this.fPasajeros();
     if (this.tieneValor(pasajeros)) {
-      if (!Number.isInteger(Number(pasajeros)) || Number(pasajeros) <= 0) e.pasajeros = 'adminPlanes.errorPassengers';
-      else if (Number(pasajeros) > MAX_CAPACIDAD_PASAJEROS) e.pasajeros = 'adminPlanes.errorPassengersMax';
+      const pNum = Number(pasajeros);
+      if (!Number.isFinite(pNum) || !Number.isInteger(pNum) || pNum <= 0) e.pasajeros = 'adminPlanes.errorPassengers';
+      else if (pNum > MAX_CAPACIDAD_PASAJEROS) e.pasajeros = 'adminPlanes.errorPassengersMax';
     }
 
     const bodega = this.fBodega();
-    if (this.tieneValor(bodega) && Number(bodega) <= 0) e.bodega = 'adminPlanes.errorCargo';
+    if (this.tieneValor(bodega)) {
+      const bNum = Number(bodega);
+      const bRedondeada = Math.round(bNum * 100) / 100;
+      if (!Number.isFinite(bNum) || bRedondeada < MIN_CAPACIDAD_BODEGA) {
+        e.bodega = 'adminPlanes.errorCargo';
+      } else if (bRedondeada > MAX_CAPACIDAD_BODEGA) {
+        e.bodega = 'adminPlanes.errorCargoMax';
+      }
+    }
 
     // Sacar de servicio un avión que todavía tiene vuelos asignados
     const estado = this.fEstado();
@@ -247,8 +265,8 @@ export class AvionesAdmin implements OnInit {
     const payload: AvionRequest = {
       identificador: this.fIdentificador().trim().toUpperCase(),
       modelo: this.fModelo().trim().replace(/\s+/g, ' '),
-      capacidadPasajeros: Number(this.fPasajeros()),
-      capacidadBodega: Number(this.fBodega()),
+      capacidadPasajeros: Math.trunc(Number(this.fPasajeros())),
+      capacidadBodega: Math.round(Number(this.fBodega()) * 100) / 100,
       estado: this.fEstado(),
     };
 

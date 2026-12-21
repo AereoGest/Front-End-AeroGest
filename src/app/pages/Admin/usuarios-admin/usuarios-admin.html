@@ -176,21 +176,21 @@
           </div>
         }
 
-        <form (ngSubmit)="crearUsuario()" class="modal-form">
+        <form (ngSubmit)="crearUsuario()" class="modal-form" novalidate>
           <div class="form-row">
             <div class="field">
-              <input id="alta-nombre" class="field-input" type="text"
+              <input id="alta-nombre" class="field-input" type="text" placeholder=" " maxlength="100"
                      [attr.aria-invalid]="!!errA.nombre"
-                     [ngModel]="altaNombre()" (ngModelChange)="altaNombre.set($event)"
+                     [ngModel]="altaNombre()" (ngModelChange)="onNombreInput(altaNombre, $event)"
                      name="altaNombre" />
               <label class="field-label" for="alta-nombre">{{ 'adminUsers.fieldFirstName' | translate }}</label>
               @if (errA.nombre; as e) { <p class="field-error">{{ e | translate }}</p> }
             </div>
 
             <div class="field">
-              <input id="alta-apellido" class="field-input" type="text"
+              <input id="alta-apellido" class="field-input" type="text" placeholder=" " maxlength="100"
                      [attr.aria-invalid]="!!errA.apellido"
-                     [ngModel]="altaApellido()" (ngModelChange)="altaApellido.set($event)"
+                     [ngModel]="altaApellido()" (ngModelChange)="onNombreInput(altaApellido, $event)"
                      name="altaApellido" />
               <label class="field-label" for="alta-apellido">{{ 'adminUsers.fieldLastName' | translate }}</label>
               @if (errA.apellido; as e) { <p class="field-error">{{ e | translate }}</p> }
@@ -200,7 +200,7 @@
           <div class="form-row">
             <div class="field">
               <select id="alta-id-tipo" class="field-input"
-                      [ngModel]="altaIdentificador()" (ngModelChange)="altaIdentificador.set($event)"
+                      [ngModel]="altaIdentificador()" (ngModelChange)="altaIdentificador.set($event); onDocumentoInput(altaNumeroIdentificador, $event, altaNumeroIdentificador())"
                       name="altaIdentificador">
                 @for (t of tiposIdentificador; track t) {
                   <option [value]="t">{{ t }}</option>
@@ -210,9 +210,10 @@
             </div>
 
             <div class="field">
-              <input id="alta-id-num" class="field-input" type="text"
+              <input id="alta-id-num" class="field-input" type="text" placeholder=" "
+                     [attr.maxlength]="altaIdentificador() === 'DNI' ? 8 : 9"
                      [attr.aria-invalid]="!!errA.documento"
-                     [ngModel]="altaNumeroIdentificador()" (ngModelChange)="altaNumeroIdentificador.set($event)"
+                     [ngModel]="altaNumeroIdentificador()" (ngModelChange)="onDocumentoInput(altaNumeroIdentificador, altaIdentificador(), $event)"
                      name="altaNumeroIdentificador" />
               <label class="field-label" for="alta-id-num">{{ 'adminUsers.fieldIdNumber' | translate }}</label>
               @if (errA.documento; as e) { <p class="field-error">{{ e | translate }}</p> }
@@ -245,18 +246,18 @@
 
           <div class="form-row">
             <div class="field">
-              <input id="alta-email" class="field-input" type="email"
+              <input id="alta-email" class="field-input" type="email" placeholder=" " maxlength="150"
                      [attr.aria-invalid]="!!errA.email"
-                     [ngModel]="altaEmail()" (ngModelChange)="altaEmail.set($event)"
+                     [ngModel]="altaEmail()" (ngModelChange)="onEmailInput(altaEmail, $event)"
                      name="altaEmail" />
               <label class="field-label" for="alta-email">{{ 'adminUsers.fieldEmail' | translate }}</label>
               @if (errA.email; as e) { <p class="field-error">{{ e | translate }}</p> }
             </div>
 
             <div class="field">
-              <input id="alta-telefono" class="field-input" type="tel"
+              <input id="alta-telefono" class="field-input" type="tel" placeholder="+5491112345678" maxlength="16"
                      [attr.aria-invalid]="!!errA.telefono"
-                     [ngModel]="altaTelefono()" (ngModelChange)="altaTelefono.set($event)"
+                     [ngModel]="altaTelefono()" (ngModelChange)="onTelefonoInput(altaTelefono, $event)"
                      name="altaTelefono" />
               <label class="field-label" for="alta-telefono">{{ 'adminUsers.fieldPhone' | translate }}</label>
               @if (errA.telefono; as e) { <p class="field-error">{{ e | translate }}</p> }
@@ -265,7 +266,7 @@
 
           <div class="form-row">
             <div class="field">
-              <input id="alta-password" class="field-input" type="password"
+              <input id="alta-password" class="field-input" type="password" placeholder=" " maxlength="64"
                      [attr.aria-invalid]="!!errA.password"
                      [ngModel]="altaPassword()" (ngModelChange)="altaPassword.set($event)"
                      name="altaPassword" />
@@ -315,21 +316,21 @@
           </div>
         }
 
-        <form (ngSubmit)="guardarEdicion()" class="modal-form">
+        <form (ngSubmit)="guardarEdicion()" class="modal-form" novalidate>
           <div class="form-row">
             <div class="field">
-              <input id="edit-nombre" class="field-input" type="text"
+              <input id="edit-nombre" class="field-input" type="text" placeholder=" " maxlength="100"
                      [attr.aria-invalid]="!!errE.nombre"
-                     [ngModel]="editNombre()" (ngModelChange)="editNombre.set($event)"
+                     [ngModel]="editNombre()" (ngModelChange)="onNombreInput(editNombre, $event)"
                      name="editNombre" />
               <label class="field-label" for="edit-nombre">{{ 'adminUsers.fieldFirstName' | translate }}</label>
               @if (errE.nombre; as e) { <p class="field-error">{{ e | translate }}</p> }
             </div>
 
             <div class="field">
-              <input id="edit-apellido" class="field-input" type="text"
+              <input id="edit-apellido" class="field-input" type="text" placeholder=" " maxlength="100"
                      [attr.aria-invalid]="!!errE.apellido"
-                     [ngModel]="editApellido()" (ngModelChange)="editApellido.set($event)"
+                     [ngModel]="editApellido()" (ngModelChange)="onNombreInput(editApellido, $event)"
                      name="editApellido" />
               <label class="field-label" for="edit-apellido">{{ 'adminUsers.fieldLastName' | translate }}</label>
               @if (errE.apellido; as e) { <p class="field-error">{{ e | translate }}</p> }
@@ -339,7 +340,7 @@
           <div class="form-row">
             <div class="field">
               <select id="edit-id-tipo" class="field-input"
-                      [ngModel]="editIdentificador()" (ngModelChange)="editIdentificador.set($event)"
+                      [ngModel]="editIdentificador()" (ngModelChange)="editIdentificador.set($event); onDocumentoInput(editNumeroIdentificador, $event, editNumeroIdentificador())"
                       name="editIdentificador">
                 @for (t of tiposIdentificador; track t) {
                   <option [value]="t">{{ t }}</option>
@@ -349,9 +350,10 @@
             </div>
 
             <div class="field">
-              <input id="edit-id-num" class="field-input" type="text"
+              <input id="edit-id-num" class="field-input" type="text" placeholder=" "
+                     [attr.maxlength]="editIdentificador() === 'DNI' ? 8 : 9"
                      [attr.aria-invalid]="!!errE.documento"
-                     [ngModel]="editNumeroIdentificador()" (ngModelChange)="editNumeroIdentificador.set($event)"
+                     [ngModel]="editNumeroIdentificador()" (ngModelChange)="onDocumentoInput(editNumeroIdentificador, editIdentificador(), $event)"
                      name="editNumeroIdentificador" />
               <label class="field-label" for="edit-id-num">{{ 'adminUsers.fieldIdNumber' | translate }}</label>
               @if (errE.documento; as e) { <p class="field-error">{{ e | translate }}</p> }
@@ -384,18 +386,18 @@
 
           <div class="form-row">
             <div class="field">
-              <input id="edit-email" class="field-input" type="email"
+              <input id="edit-email" class="field-input" type="email" placeholder=" " maxlength="150"
                      [attr.aria-invalid]="!!errE.email"
-                     [ngModel]="editEmail()" (ngModelChange)="editEmail.set($event)"
+                     [ngModel]="editEmail()" (ngModelChange)="onEmailInput(editEmail, $event)"
                      name="editEmail" />
               <label class="field-label" for="edit-email">{{ 'adminUsers.fieldEmail' | translate }}</label>
               @if (errE.email; as e) { <p class="field-error">{{ e | translate }}</p> }
             </div>
 
             <div class="field">
-              <input id="edit-telefono" class="field-input" type="tel"
+              <input id="edit-telefono" class="field-input" type="tel" placeholder="+5491112345678" maxlength="16"
                      [attr.aria-invalid]="!!errE.telefono"
-                     [ngModel]="editTelefono()" (ngModelChange)="editTelefono.set($event)"
+                     [ngModel]="editTelefono()" (ngModelChange)="onTelefonoInput(editTelefono, $event)"
                      name="editTelefono" />
               <label class="field-label" for="edit-telefono">{{ 'adminUsers.fieldPhone' | translate }}</label>
               @if (errE.telefono; as e) { <p class="field-error">{{ e | translate }}</p> }
@@ -404,11 +406,10 @@
 
           <div class="form-row">
             <div class="field">
-              <input id="edit-password" class="field-input" type="password"
+              <input id="edit-password" class="field-input" type="password" placeholder=" " maxlength="64"
                      [attr.aria-invalid]="!!errE.password"
                      [ngModel]="editPassword()" (ngModelChange)="editPassword.set($event)"
-                     name="editPassword"
-                     [placeholder]="'adminUsers.fieldPasswordEdit' | translate" />
+                     name="editPassword" />
               <label class="field-label" for="edit-password">{{ 'adminUsers.fieldPasswordEdit' | translate }}</label>
               @if (errE.password; as e) { <p class="field-error">{{ e | translate }}</p> }
             </div>

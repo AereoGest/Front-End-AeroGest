@@ -112,7 +112,7 @@
                       <span>
                         <strong>{{ 'adminTickets.flight' | translate }}:</strong>
                         {{ pasaje.vuelo.aeropuertoOrigen?.codigoIata }} →
-                        {{ pasaje.vuelo.aeropuertoDestino?.codigoIata }} ({{ pasaje.vuelo.fechaSalida }})
+                        {{ pasaje.vuelo.aeropuertoDestino?.codigoIata }} ({{ formatearFecha(pasaje.vuelo.fechaSalida) }})
                       </span>
                     }
                     <span>
@@ -193,10 +193,11 @@
           <input
             id="p-nombre"
             type="text"
+            maxlength="100"
             class="form-control"
             [attr.aria-invalid]="!!err.nombre"
             [ngModel]="editNombre()"
-            (ngModelChange)="editNombre.set($event)"
+            (ngModelChange)="onNombreEditInput($event)"
           />
           @if (err.nombre; as e) {
             <p class="field-error">{{ e | translate }}</p>
@@ -209,10 +210,11 @@
           <input
             id="p-apellido"
             type="text"
+            maxlength="100"
             class="form-control"
             [attr.aria-invalid]="!!err.apellido"
             [ngModel]="editApellido()"
-            (ngModelChange)="editApellido.set($event)"
+            (ngModelChange)="onApellidoEditInput($event)"
           />
           @if (err.apellido; as e) {
             <p class="field-error">{{ e | translate }}</p>
@@ -258,10 +260,11 @@
           <input
             id="p-doc"
             type="text"
+            [attr.maxlength]="editTipoDocumento() === 'DNI' ? 8 : 9"
             class="form-control"
             [attr.aria-invalid]="!!err.documento"
             [ngModel]="editDocumento()"
-            (ngModelChange)="editDocumento.set($event)"
+            (ngModelChange)="onDocEditInput($event)"
           />
           @if (err.documento; as e) {
             <p class="field-error">{{ e | translate }}</p>
@@ -274,10 +277,11 @@
           <input
             id="p-email"
             type="email"
+            maxlength="150"
             class="form-control"
             [attr.aria-invalid]="!!err.email"
             [ngModel]="editEmail()"
-            (ngModelChange)="editEmail.set($event)"
+            (ngModelChange)="onEmailEditInput($event)"
           />
           @if (err.email; as e) {
             <p class="field-error">{{ e | translate }}</p>

@@ -10,8 +10,8 @@ import type { TranslationKey } from '../../../i18n/es';
 
 // Mismas reglas que valida el backend en AeropuertoDTO
 const CODIGO_IATA = /^[A-Za-z]{3}$/;
-const SOLO_LETRAS = /^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ ]+$/;
-const NOMBRE_AEROPUERTO = /^(?=(?:.*[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ]){4,})[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ ]+$/;
+const SOLO_LETRAS = /^(?=(?:.*[a-zA-ZáéíóúÁÉÍÓÚüÜïÏñÑ]){2,})[a-zA-ZáéíóúÁÉÍÓÚüÜïÏñÑ .\-']{2,100}$/;
+const NOMBRE_AEROPUERTO = /^(?=(?:.*[a-zA-ZáéíóúÁÉÍÓÚüÜïÏñÑ]){4,})[a-zA-ZáéíóúÁÉÍÓÚüÜïÏñÑ ]{4,150}$/;
 
 type Toast = { texto: string; tipo: 'exito' | 'info' | 'error' };
 type CampoAeropuerto = 'nombre' | 'iata' | 'ciudad' | 'pais' | 'latitud' | 'longitud';

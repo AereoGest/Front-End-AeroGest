@@ -8,6 +8,21 @@ import type { TranslationKey } from '../../../i18n/es';
 import { UsuarioService } from '../../../services/usuario-service';
 import { I18nService } from '../../../services/i18n';
 import {
+  esDniValido,
+  esEmailValido,
+  esMayorDeEdad,
+  esNombreValido,
+  esPasaporteValido,
+  esPasswordValida,
+  esTelefonoInternacionalValido,
+  normalizarEmail,
+  sanitizarDni,
+  sanitizarNombre,
+  sanitizarPasaporte,
+  sanitizarTelefonoInternacional,
+} from '../../../utils/validaciones.util';
+import { fechaMaximaMayorDeEdadIso, hoyLocalIso } from '../../../utils/fechas.util';
+import {
   ActualizarUsuarioRequest,
   CrearUsuarioRequest,
   RolUsuario,
@@ -23,15 +38,6 @@ type Toast = { texto: string; tipo: 'exito' | 'info' | 'error' };
 
 // Debe coincidir con la duración de las animaciones overlay-out / modal-out del CSS (igual que vuelos-admin)
 const DURACION_CIERRE_MS = 400;
-
-
-const SOLO_LETRAS = /^\s*[a-zA-ZáéíóúÁÉÍÓÚñÑ]+(\s+[a-zA-ZáéíóúÁÉÍÓÚñÑ]+)*\s*$/;
-const DNI_REGEX = /^\d{7,8}$/;
-const PASAPORTE_REGEX = /^[A-Z0-9]{6,20}$/;
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// Mismas reglas que el registro y el perfil del usuario (y que valida el backend)
-const TELEFONO_REGEX = /^\d{10}$/;
-const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).{8,}$/;
 const FECHA_NACIMIENTO_MIN = '1900-01-01';
 
 type CampoUsuario = 'nombre' | 'apellido' | 'documento' | 'fechaNacimiento' | 'email' | 'telefono' | 'password';
@@ -69,7 +75,7 @@ export class UsuariosAdmin implements OnInit {
   readonly tiposIdentificador: TipoIdentificador[] = ['DNI', 'PASAPORTE'];
   readonly sexos: Sexo[] = ['MASCULINO', 'FEMENINO', 'OTRO'];
   readonly fechaMinimaNacimiento = FECHA_NACIMIENTO_MIN;
-  readonly fechaMaximaNacimiento = hoyLocal();
+  readonly fechaMaximaNacimiento = fechaMaximaMayorDeEdadIso();
 
   readonly ordenes: { valor: Orden; key: TranslationKey }[] = [
     { valor: 'NOMBRE_ASC', key: 'adminUsers.sortNameAsc' },
@@ -207,48 +213,66 @@ export class UsuariosAdmin implements OnInit {
    * los obligatorios vacíos, recién al intentar guardar (igual que vuelos-admin).
    */
   /** Quita espacios, puntos y guiones (30.111.222 → 30111222) y pasa a mayúsculas, igual que la validación. */
-  private normalizarDocumento(valor: string): string {
-    return valor.replace(/[\s.\-]/g, '').toUpperCase();
+  private normalizarDocumento(valor: string, tipo: TipoIdentificador): string {
+    return tipo === 'DNI' ? sanitizarDni(valor) : sanitizarPasaporte(valor);
   }
 
   private validar(d: DatosUsuario, intento: boolean, passwordObligatoria: boolean): ErroresUsuario {
     const e: ErroresUsuario = {};
 
     const nombre = d.nombre.trim();
-    if (nombre && !SOLO_LETRAS.test(nombre)) e.nombre = 'booking.namePattern';
+    if (nombre && !esNombreValido(nombre)) e.nombre = 'booking.namePattern';
     else if (!nombre && intento) e.nombre = 'booking.nameRequired';
 
     const apellido = d.apellido.trim();
-    if (apellido && !SOLO_LETRAS.test(apellido)) e.apellido = 'booking.lastNamePattern';
+    if (apellido && !esNombreValido(apellido)) e.apellido = 'booking.lastNamePattern';
     else if (!apellido && intento) e.apellido = 'booking.lastNameRequired';
 
-    const doc = d.documento.replace(/[\s.\-]/g, '').toUpperCase();
     const esDni = d.tipoDoc === 'DNI';
+    const doc = this.normalizarDocumento(d.documento, d.tipoDoc);
     if (doc) {
-      const valido = esDni ? DNI_REGEX.test(doc) : PASAPORTE_REGEX.test(doc);
+      const valido = esDni ? esDniValido(doc) : esPasaporteValido(doc);
       if (!valido) e.documento = esDni ? 'booking.dniPattern' : 'booking.passportPattern';
     } else if (intento) {
       e.documento = 'booking.docRequired';
     }
 
     if (d.fechaNacimiento && d.fechaNacimiento < FECHA_NACIMIENTO_MIN) e.fechaNacimiento = 'booking.birthDateMin';
-    else if (d.fechaNacimiento && d.fechaNacimiento >= hoyLocal()) e.fechaNacimiento = 'booking.birthDateFuture';
+    else if (d.fechaNacimiento && d.fechaNacimiento >= hoyLocalIso()) e.fechaNacimiento = 'booking.birthDateFuture';
+    else if (d.fechaNacimiento && !esMayorDeEdad(d.fechaNacimiento)) e.fechaNacimiento = 'profile.birthDateAdultError';
     else if (!d.fechaNacimiento && intento) e.fechaNacimiento = 'booking.birthDateRequired';
 
-    const email = d.email.trim();
-    if (email && !EMAIL_REGEX.test(email)) e.email = 'booking.emailInvalid';
-    else if (!email && intento) e.email = 'auth.emailRequired';
+    const emailRaw = d.email ?? '';
+    if (emailRaw && !esEmailValido(emailRaw)) e.email = 'booking.emailInvalid';
+    else if (!emailRaw.trim() && intento) e.email = 'auth.emailRequired';
 
     const telefono = d.telefono.trim();
-    if (telefono && !TELEFONO_REGEX.test(telefono)) e.telefono = 'adminUsers.phoneInvalid';
-    else if (!d.telefono.trim() && intento) e.telefono = 'adminFlights.errorFieldRequired';
+    if (telefono && !esTelefonoInternacionalValido(telefono)) e.telefono = 'adminUsers.phoneInvalid';
+    else if (!telefono && intento) e.telefono = 'adminFlights.errorFieldRequired';
 
-    const password = d.password.trim();
-    if (password && password.length < 8) e.password = 'auth.passwordMinLength';
-    else if (password && !PASSWORD_REGEX.test(password)) e.password = 'auth.passwordPattern';
+    const password = d.password ?? '';
+    if (password.length > 0 && password.length < 8) e.password = 'auth.passwordMinLength';
+    else if (password.length > 64) e.password = 'auth.passwordMaxLength';
+    else if (password.length > 0 && !esPasswordValida(password)) e.password = 'auth.passwordPattern';
     else if (!password && intento && passwordObligatoria) e.password = 'auth.passwordRequired';
 
     return e;
+  }
+
+  onNombreInput(target: WritableSignal<string>, valor: string): void {
+    target.set(sanitizarNombre(valor));
+  }
+
+  onDocumentoInput(target: WritableSignal<string>, tipo: TipoIdentificador, valor: string): void {
+    target.set(this.normalizarDocumento(valor, tipo));
+  }
+
+  onEmailInput(target: WritableSignal<string>, valor: string): void {
+    target.set(normalizarEmail(valor));
+  }
+
+  onTelefonoInput(target: WritableSignal<string>, valor: string): void {
+    target.set(sanitizarTelefonoInternacional(valor));
   }
   @HostListener('window:keydown.escape')
   onEscape(): void {
@@ -333,12 +357,12 @@ export class UsuariosAdmin implements OnInit {
       nombre: this.altaNombre().trim(),
       apellido: this.altaApellido().trim(),
       identificador: this.altaIdentificador(),
-      numeroIdentificador: this.normalizarDocumento(this.altaNumeroIdentificador()),
+      numeroIdentificador: this.normalizarDocumento(this.altaNumeroIdentificador(), this.altaIdentificador()),
       fechaNacimiento: this.altaFechaNacimiento(),
       sexo: this.altaSexo(),
-      email: this.altaEmail().trim().toLowerCase(),
+      email: normalizarEmail(this.altaEmail()),
       telefono: this.altaTelefono().trim(),
-      password: this.altaPassword().trim(),
+      password: this.altaPassword(),
       role: this.altaRole(),
     };
 
@@ -364,6 +388,7 @@ export class UsuariosAdmin implements OnInit {
   abrirModalEdicion(u: Usuario): void {
     this.limpiarAlertas();
     this.formularioError.set(null);
+    this.intentoEdicion.set(false);
     this.usuarioSeleccionado.set(u);
 
     this.editNombre.set(u.nombre === 'Pendiente' ? '' : u.nombre);
@@ -399,12 +424,12 @@ export class UsuariosAdmin implements OnInit {
       nombre: this.editNombre().trim(),
       apellido: this.editApellido().trim(),
       identificador: this.editIdentificador(),
-      numeroIdentificador: this.normalizarDocumento(this.editNumeroIdentificador()),
+      numeroIdentificador: this.normalizarDocumento(this.editNumeroIdentificador(), this.editIdentificador()),
       fechaNacimiento: this.editFechaNacimiento(),
       sexo: this.editSexo(),
-      email: this.editEmail().trim().toLowerCase(),
+      email: normalizarEmail(this.editEmail()),
       telefono: this.editTelefono().trim(),
-      password: this.editPassword().trim() ? this.editPassword().trim() : undefined,
+      password: this.editPassword() ? this.editPassword() : undefined,
       role: this.editRole(),
     };
 

@@ -64,7 +64,7 @@
                 →
                 <strong class="price-new">{{ formatearPrecio(d.precioConDescuento) }}</strong>
               </td>
-              <td>{{ d.fechaInicio }} → {{ d.fechaFin }}</td>
+              <td>{{ formatearFecha(d.fechaInicio) }} → {{ formatearFecha(d.fechaFin) }}</td>
               <td>
                 <span class="badge" [ngClass]="estadoClase(d)">
                   {{ estadoKey(d) | translate }}
