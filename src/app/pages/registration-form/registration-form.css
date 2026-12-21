@@ -127,7 +127,6 @@ select.form-control {
   font-size: 13px;
   line-height: 1.5;
   color: var(--text-muted);
-  cursor: pointer;
 }
 
 .auth-checkbox input {
@@ -137,9 +136,7 @@ select.form-control {
   accent-color: var(--accent);
 }
 
-.auth-checkbox label {
-  cursor: pointer;
-}
+
 
 /* Mensajes de validación */
 

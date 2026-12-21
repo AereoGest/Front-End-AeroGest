@@ -64,10 +64,17 @@ export class ModalLegalComponent implements OnInit {
     return lista.every((d) => set.has(d.tipo));
   });
 
+  protected readonly actualLeido = computed(() => {
+    const doc = this.documentoActual();
+    return !!doc && this.leidos().has(doc.tipo);
+  });
+
   ngOnInit(): void {
     this.tabActiva.set(this.tabInicial());
     if (!this.documentosExternos()?.length) {
       this.cargarDocumentos();
+    } else {
+      this.verificarScrollInicial();
     }
   }
 
@@ -87,6 +94,9 @@ export class ModalLegalComponent implements OnInit {
   }
 
   protected seleccionarTab(tipo: TipoDocumentoLegal): void {
+    // Volver arriba antes de cambiar, para que el nuevo documento no cuente como leído
+    const caja = this.scrollBox()?.nativeElement;
+    if (caja) caja.scrollTop = 0;
     this.tabActiva.set(tipo);
     setTimeout(() => {
       const el = this.scrollBox()?.nativeElement;
@@ -102,7 +112,8 @@ export class ModalLegalComponent implements OnInit {
     this.evaluarScroll(el);
   }
 
-  private verificarScrollInicial(): void {
+  @HostListener('window:resize')
+  protected verificarScrollInicial(): void {
     setTimeout(() => {
       const el = this.scrollBox()?.nativeElement;
       if (el) this.evaluarScroll(el);
@@ -115,14 +126,12 @@ export class ModalLegalComponent implements OnInit {
     const llegoAlFinal = el.scrollHeight <= el.clientHeight + 24 || el.scrollTop + el.clientHeight >= el.scrollHeight - 24;
     if (llegoAlFinal && !this.leidos().has(doc.tipo)) {
       this.leidos.update((set) => new Set(set).add(doc.tipo));
+      // Al aparecer el botón se achica el texto: seguir mostrando el final
+      setTimeout(() => (el.scrollTop = el.scrollHeight), 30);
     }
   }
 
-  protected marcarActualLeido(): void {
-    const doc = this.documentoActual();
-    if (!doc) return;
-    this.leidos.update((set) => new Set(set).add(doc.tipo));
-    // Si hay otro documento pendiente en la pestaña alternativa, guiar al usuario
+  protected irAlPendiente(): void {
     const pendiente = this.listaActiva().find((d) => !this.leidos().has(d.tipo));
     if (pendiente) {
       this.seleccionarTab(pendiente.tipo);

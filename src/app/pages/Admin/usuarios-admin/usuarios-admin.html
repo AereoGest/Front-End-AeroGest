@@ -246,7 +246,7 @@
 
           <div class="form-row">
             <div class="field">
-              <input id="alta-email" class="field-input" type="email" placeholder=" " maxlength="150"
+              <input id="alta-email" class="field-input" type="email" placeholder=" " maxlength="254"
                      [attr.aria-invalid]="!!errA.email"
                      [ngModel]="altaEmail()" (ngModelChange)="onEmailInput(altaEmail, $event)"
                      name="altaEmail" />
@@ -386,7 +386,7 @@
 
           <div class="form-row">
             <div class="field">
-              <input id="edit-email" class="field-input" type="email" placeholder=" " maxlength="150"
+              <input id="edit-email" class="field-input" type="email" placeholder=" " maxlength="254"
                      [attr.aria-invalid]="!!errE.email"
                      [ngModel]="editEmail()" (ngModelChange)="onEmailInput(editEmail, $event)"
                      name="editEmail" />

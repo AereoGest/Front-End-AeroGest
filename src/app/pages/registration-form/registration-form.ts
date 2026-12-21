@@ -41,7 +41,7 @@ export class RegistrationForm {
 
   registroForm = form(this.datos, path => {
     required(path.email);
-    maxLength(path.email, 150);
+    maxLength(path.email, 254);
     validate(path.email, ({ value }) => {
       const v = value();
       if (!v) return undefined;
@@ -59,7 +59,6 @@ export class RegistrationForm {
   });
 
   terminos = signal(false);
-  leyoDocumentos = signal(false);
   versionTerminosAceptada = signal<number | null>(null);
   versionPrivacidadAceptada = signal<number | null>(null);
   modalLegalAbierto = signal(false);
@@ -86,22 +85,13 @@ export class RegistrationForm {
   }
 
   protected alAceptarLegal(resultado: ResultadoAceptacionLegal): void {
-    this.leyoDocumentos.set(true);
     this.terminos.set(true);
     this.versionTerminosAceptada.set(resultado.versionTerminos);
     this.versionPrivacidadAceptada.set(resultado.versionPrivacidad);
     this.modalLegalAbierto.set(false);
   }
 
-  protected alCambiarCheckbox(checked: boolean): void {
-    if (checked && !this.leyoDocumentos()) {
-      // No permitir aceptar sin haber abierto y leído los documentos
-      this.terminos.set(false);
-      this.abrirModalLegal('TERMINOS_CONDICIONES');
-      return;
-    }
-    this.terminos.set(checked);
-  }
+  
 
   registrar(event: SubmitEvent): void {
     event.preventDefault();
@@ -110,7 +100,7 @@ export class RegistrationForm {
     this.registroForm.email().markAsTouched();
     this.registroForm.password().markAsTouched();
 
-    if (!this.terminos() || !this.leyoDocumentos() || this.registroForm().invalid()) {
+        if (!this.terminos() || this.registroForm().invalid()) {
       return;
     }
 

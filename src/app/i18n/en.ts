@@ -1531,7 +1531,7 @@ export const en: Record<TranslationKey, string> = {
   'legal.loadError': 'Could not load legal documents. Please try again.',
   'legal.empty': 'No content has been published for this document yet.',
   'legal.readAllHint': 'Please read both documents completely to enable acceptance.',
-  'legal.markRead': 'Mark this document as read',
+    'legal.nextDocument': 'Continue to the other document',
   'legal.readyToAccept': 'You have reviewed the current documents. You may accept to continue.',
   'legal.acceptAndContinue': 'Accept and continue',
   'legal.viewCurrent': 'View current documents',

@@ -4,7 +4,7 @@
  */
 
 export const EMAIL_REGEX =
-  /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$/;
+    /^[a-zA-Z0-9ñÑ!#$%&'*\/=?^_+\-{|}~]+(?:\.[a-zA-Z0-9ñÑ!#$%&'*\/=?^_+\-{|}~]+)*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/;
 
 /** 8 a 64 caracteres ASCII imprimibles (sin espacios ni emojis), con minúscula, mayúscula y símbolo. */
 export const PASSWORD_REGEX =
@@ -39,7 +39,14 @@ export function normalizarEmail(raw: string): string {
 
 export function esEmailValido(raw: string): boolean {
   if (!raw || raw !== raw.trim()) return false;
-  return raw.length <= 150 && EMAIL_REGEX.test(raw);
+    if (!EMAIL_REGEX.test(raw)) return false;
+
+  const [usuario, dominio] = raw.split('@');
+  const bytes = (texto: string) => new TextEncoder().encode(texto).length;
+  if (bytes(raw) > 254 || bytes(usuario) > 64) return false;
+
+  // Gmail no permite la ñ
+  return !(/ñ/i.test(usuario) && /^(gmail|googlemail)\.com$/i.test(dominio));
 }
 
 export function esPasswordValida(raw: string): boolean {
