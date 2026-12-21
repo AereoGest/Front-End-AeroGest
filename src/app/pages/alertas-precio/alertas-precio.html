@@ -83,11 +83,24 @@
                   {{ (alerta.activa ? 'alerts.statusActive' : 'alerts.statusPaused') | translate }}
                 </span>
 
-                @if (diferencia(alerta) < 0) {
+                @if (!esDisponible(alerta)) {
+                  <span class="diff-badge diff-badge--up">
+                    {{ etiquetaMotivo(alerta.motivoNoDisponible) }}
+                  </span>
+                }
+
+                @if (porcentajeDescuento(alerta) > 0) {
+                  <span class="diff-badge diff-badge--promo">
+                    -{{ porcentajeDescuento(alerta) }}%
+                    @if (alerta.tipoDescuento === 'PERSONAL') { · {{ 'cart.staffDiscount' | translate }} }
+                  </span>
+                }
+
+                @if (diferencia(alerta) < -0.01) {
                   <span class="diff-badge diff-badge--drop">
                     ↓ {{ 'alerts.priceDropped' | translate:{ amount: formatearPrecio(diferencia(alerta)) } }}
                   </span>
-                } @else if (diferencia(alerta) > 0) {
+                } @else if (diferencia(alerta) > 0.01) {
                   <span class="diff-badge diff-badge--up">
                     ↑ {{ 'alerts.priceIncreased' | translate:{ amount: formatearPrecio(diferencia(alerta)) } }}
                   </span>
@@ -101,7 +114,7 @@
               <h2 class="alert-route">{{ alerta.rutaVuelo }}</h2>
 
               <p class="alert-meta">
-                {{ alerta.fechaSalida }} · {{ formatearHora(alerta.horaSalida) }} - {{ formatearHora(alerta.horaLlegada) }}
+                {{ formatearFecha(alerta.fechaSalida) }} · {{ formatearHora(alerta.horaSalida) }} - {{ formatearHora(alerta.horaLlegada) }}
                 · {{ (alerta.escala ? 'flights.layover' : 'flights.direct') | translate }}
                 · {{ 'flights.status' | translate }}: {{ alerta.estadoVuelo }}
               </p>
@@ -116,6 +129,9 @@
 
             <div class="alert-prices">
               <span class="price-label">{{ 'alerts.currentPrice' | translate }}</span>
+              @if (porcentajeDescuento(alerta) > 0) {
+                <span class="price-original">{{ formatearPrecio(precioOriginal(alerta)) }}</span>
+              }
               <span class="price-current">{{ formatearPrecio(precioEfectivo(alerta)) }}</span>
               <span class="price-ref">
                 {{ 'alerts.referencePrice' | translate }}: {{ formatearPrecio(alerta.precioReferencia) }}
@@ -126,9 +142,13 @@
               <button
                 type="button"
                 class="btn btn-dark"
-                [disabled]="agregandoVueloId() === alerta.vueloId || alerta.estadoVuelo === 'CANCELADO'"
+                [disabled]="agregandoVueloId() === alerta.vueloId || !esDisponible(alerta)"
                 (click)="agregarAlCarrito(alerta.vueloId)">
-                {{ (agregandoVueloId() === alerta.vueloId ? 'alerts.adding' : 'alerts.addToCart') | translate }}
+                @if (!esDisponible(alerta)) {
+                  {{ 'availability.unavailableShort' | translate }}
+                } @else {
+                  {{ (agregandoVueloId() === alerta.vueloId ? 'alerts.adding' : 'alerts.addToCart') | translate }}
+                }
               </button>
 
               <button

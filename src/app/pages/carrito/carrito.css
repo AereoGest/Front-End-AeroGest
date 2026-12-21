@@ -185,6 +185,98 @@
   background: var(--btn-solid-bg);
   color: var(--btn-solid-text);
 }
+/* ── Ítems removidos y alternativas ── */
+.carrito-removidos {
+  margin-top: 20px;
+  padding: 16px 20px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--warning-border);
+  background: var(--warning-soft);
+  color: var(--text);
+}
+.carrito-removidos-titulo {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--warning);
+}
+.carrito-removido-item {
+  padding: 10px 0;
+  border-top: 1px dashed var(--border);
+  font-size: 13px;
+}
+.carrito-removido-item:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+.carrito-alternativas {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.alt-titulo {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.alt-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.alt-chip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  font-size: 12px;
+}
+.alt-chip .btn {
+  padding: 4px 12px;
+  font-size: 11px;
+}
+
+.item-descuento-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--success-border);
+}
+
+.item-precio-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.item-precio-original {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.resumen-descuento dd {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.carrito-item--invalido {
+  border-color: var(--danger-border);
+  opacity: 0.85;
+}
+
 /* ── Avisos: reutilizan .toast global ── */
 .toast.error {
   border-left-color: var(--danger);
@@ -203,7 +295,7 @@
 @media (max-width: 640px) {
   .carrito-item {
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 16px;
+    gap: 14px;
     padding: 16px;
   }
   .item-info {
@@ -212,5 +304,10 @@
   .item-quitar {
     grid-column: 1 / -1;
     justify-content: center;
+  }
+  .carrito-item .btn-reservar {
+    width: 100%;
+    min-width: 0;
+    justify-self: stretch;
   }
 }

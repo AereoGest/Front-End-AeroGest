@@ -9,6 +9,7 @@ import type { TranslationKey } from '../../i18n/es';
 import { Checkinonline } from '../check-in-online/check-in-online';
 import { MillasService } from '../../services/millas-service';
 import { DatePickerDirective } from '../../components/date-picker/date-picker';
+import { formatearFechaArg } from '../../utils/fechas.util';
 
 const ESTADOS_ACTIVOS: EstadoReserva[] = ['CONFIRMADO', 'PROCESANDO', 'ACTIVO'];
 
@@ -378,16 +379,11 @@ export class Reservas implements OnInit {
   }
 
   protected formatearFecha(fecha: string): string {
-    const locale = this.i18n.currentLang() === 'es' ? 'es-AR' : 'en-US';
-    return new Date(fecha).toLocaleDateString(locale);
+    return formatearFechaArg(fecha);
   }
 
-  // Fecha de vuelo "yyyy-mm-dd" (LocalDate del back). Se arma a mano porque
-  // new Date('2026-11-20') la toma como UTC y en Argentina mostraría el día anterior.
   protected formatearFechaVuelo(fecha: string): string {
-    const [anio, mes, dia] = fecha.split('-').map(Number);
-    const locale = this.i18n.currentLang() === 'es' ? 'es-AR' : 'en-US';
-    return new Date(anio, mes - 1, dia).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+    return formatearFechaArg(fecha);
   }
 
   // "14:30:00" -> "14:30"

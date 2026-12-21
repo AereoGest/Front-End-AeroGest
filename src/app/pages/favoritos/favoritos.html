@@ -63,13 +63,22 @@
           @for (favorito of favoritos(); track favorito.id; let i = $index) {
 
             @if (vuelos()[i]; as vuelo) {
+              @let disponible = esDisponible(favorito, vuelo);
 
-              <div class="flight-card">
+              <div class="flight-card" [class.flight-card--unavailable]="!disponible">
 
                 <div class="flight-info">
 
                   <div class="flight-airline">
                     AeroGest
+                    @if (!disponible) {
+                      <span class="badge-no-disponible">{{ etiquetaMotivo(favorito.motivoNoDisponible) }}</span>
+                    } @else if (tieneDescuento(favorito)) {
+                      <span class="badge-descuento">
+                        -{{ favorito.porcentajeDescuento }}%
+                        @if (favorito.tipoDescuento === 'PERSONAL') { · {{ 'cart.staffDiscount' | translate }} }
+                      </span>
+                    }
                   </div>
 
                   <div class="flight-route">
@@ -113,17 +122,47 @@
                   </div>
 
                   <div class="fecha-guardado">
+                    {{ formatearFecha(vuelo.fechaSalida) }} ·
                     {{ 'favorites.savedOn' | translate }}
                     {{ favorito.fechaAgregado | date:'dd/MM/yyyy' }}
                   </div>
+
+                  @if (!disponible && favorito.alternativas && favorito.alternativas.length > 0) {
+                    <div class="fav-alternativas">
+                      <span class="fav-alt-titulo">{{ 'availability.alternativesTitle' | translate }}</span>
+                      @for (alt of favorito.alternativas; track alt.id) {
+                        <div class="fav-alt-item">
+                          <span>
+                            {{ formatearFecha(alt.fechaSalida) }} {{ alt.horaSalida?.slice(0, 5) }} ·
+                            <strong>{{ alt.precioFinal | currency:'ARS':'symbol':'1.0-0':'es-AR' }}</strong>
+                            @if (alt.porcentajeDescuento > 0) {
+                              <em>(-{{ alt.porcentajeDescuento }}%)</em>
+                            }
+                          </span>
+                          <button
+                            type="button"
+                            class="btn btn-dark btn-sm"
+                            [disabled]="agregandoId() === alt.id"
+                            (click)="agregarAlCarrito(alt.id)">
+                            {{ 'availability.addAlternative' | translate }}
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  }
 
                 </div>
 
                 <!-- Precio -->
                 <div class="flight-class">
+                  @if (tieneDescuento(favorito)) {
+                    <div class="flight-price-original">
+                      {{ precioOriginal(favorito, vuelo) | currency:'ARS':'symbol':'1.0-0':'es-AR' }}
+                    </div>
+                  }
 
                   <div class="flight-price">
-                    {{ vuelo.precioVuelo | currency:'ARS':'symbol':'1.0-0':'es-AR' }}
+                    {{ precioFinal(favorito, vuelo) | currency:'ARS':'symbol':'1.0-0':'es-AR' }}
                   </div>
 
                   <div class="flight-price-label">
@@ -137,9 +176,13 @@
 
                   <button
                     class="btn btn-dark btn-carrito"
-                    [disabled]="agregandoId() === favorito.vueloId"
+                    [disabled]="!disponible || agregandoId() === favorito.vueloId"
                     (click)="agregarAlCarrito(favorito.vueloId)">
-                    {{ (agregandoId() === favorito.vueloId ? 'favorites.adding' : 'favorites.addToCart') | translate }}
+                    @if (!disponible) {
+                      {{ 'availability.unavailableShort' | translate }}
+                    } @else {
+                      {{ (agregandoId() === favorito.vueloId ? 'favorites.adding' : 'favorites.addToCart') | translate }}
+                    }
                   </button>
 
                   <button
@@ -153,6 +196,25 @@
 
               </div>
 
+            } @else {
+              <div class="flight-card flight-card--unavailable">
+                <div class="flight-info">
+                  <div class="flight-airline">
+                    AeroGest <span class="badge-no-disponible">{{ 'availability.unavailable' | translate }}</span>
+                  </div>
+                  <div class="fecha-guardado">
+                    {{ 'cart.flightNumber' | translate:{ id: favorito.vueloId } }}
+                  </div>
+                </div>
+                <div class="acciones-favorito">
+                  <button
+                    class="btn btn-eliminar"
+                    [title]="'favorites.removeTitle' | translate"
+                    (click)="eliminarFavorito(favorito.id)">
+                    {{ 'favorites.remove' | translate }}
+                  </button>
+                </div>
+              </div>
             }
 
           }

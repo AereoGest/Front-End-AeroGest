@@ -195,6 +195,12 @@
   border: 1px solid var(--accent);
 }
 
+.promo-badge--staff {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: var(--success-border);
+}
+
 .dest-price-original {
   color: var(--text-muted);
   font-size: 14px;
@@ -701,15 +707,29 @@
 }
 
 
-@media (max-width: 480px) {
+@media (max-width: 540px) {
   .modal-vuelo {
-    padding: 24px 20px;
+    padding: 22px 16px;
   }
   .modal-datos {
     grid-template-columns: 1fr;
   }
   .modal-acciones {
+    grid-template-columns: 1fr;
+  }
+  .modal-acciones .btn-dark,
+  .modal-acciones .btn-alerta-modal,
+  .modal-acciones .btn-primary {
+    grid-column: 1;
+    width: 100%;
+    justify-content: center;
+  }
+  .alerta-modal-acciones {
     flex-direction: column;
+  }
+  .alerta-modal-acciones .btn {
+    width: 100%;
+    justify-content: center;
   }
 }
 

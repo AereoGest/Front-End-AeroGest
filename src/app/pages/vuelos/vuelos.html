@@ -2,13 +2,15 @@
   <div class="container">
     <form class="search-bar-form" (submit)="onBuscar($event)">
       <fieldset class="field">
-        <input id="v-origen" type="text" class="field-input" [placeholder]="'flights.originPlaceholder' | translate"
+        <input id="v-origen" type="text" class="field-input" maxlength="100" appFiltroEntrada="ciudad"
+          [placeholder]="'flights.originPlaceholder' | translate"
           [value]="origen()" (input)="origen.set($any($event.target).value)" />
         <label class="field-label" for="v-origen">{{ 'flights.origin' | translate }}</label>
       </fieldset>
 
       <fieldset class="field">
-        <input id="v-destino" type="text" class="field-input" [placeholder]="'flights.destinationPlaceholder' | translate"
+        <input id="v-destino" type="text" class="field-input" maxlength="100" appFiltroEntrada="ciudad"
+          [placeholder]="'flights.destinationPlaceholder' | translate"
           [value]="destino()" (input)="destino.set($any($event.target).value)" />
         <label class="field-label" for="v-destino">{{ 'flights.destination' | translate }}</label>
       </fieldset>
@@ -57,7 +59,7 @@
             </div>
 
             <div class="dest-card-country">
-              {{ vuelo.fechaSalida }} · {{ formatearHora(vuelo.horaSalida) }} -
+              {{ formatearFecha(vuelo.fechaSalida) }} · {{ formatearHora(vuelo.horaSalida) }} -
               {{ formatearHora(vuelo.horaLlegada) }} · {{ duracion(vuelo) }}
             </div>
 
@@ -66,14 +68,22 @@
             </div>
             
             <div class="dest-card-price">
-              @if (descuentoDe(vuelo); as promo) {
-                <span class="promo-badge">{{ 'flights.promoBadge' | translate:{ percent: promo.porcentaje } }}</span>
-                <span class="dest-price-from">{{ 'flights.from' | translate }}</span>
-                <span class="dest-price-original">${{ vuelo.precioVuelo }}</span>
-                <span class="dest-price-amount dest-price-promo">${{ promo.precioConDescuento }}</span>
-              } @else {
-                <span class="dest-price-from">{{ 'flights.from' | translate }}</span>
-                <span class="dest-price-amount">${{ vuelo.precioVuelo }}</span>
+              @if (mejorDescuento(vuelo); as desc) {
+                @if (desc.tipo !== 'NINGUNO' && desc.porcentajeAplicado) {
+                  <span class="promo-badge">
+                    @if (desc.tipo === 'PERSONAL') {
+                      {{ 'flights.staffDiscountBadge' | translate:{ percent: desc.porcentajeAplicado } }}
+                    } @else {
+                      {{ 'flights.promoBadge' | translate:{ percent: desc.porcentajeAplicado } }}
+                    }
+                  </span>
+                  <span class="dest-price-from">{{ 'flights.from' | translate }}</span>
+                  <span class="dest-price-original">${{ desc.precioOriginal | number:'1.0-0':'es-AR' }}</span>
+                  <span class="dest-price-amount dest-price-promo">${{ desc.precioFinal | number:'1.0-0':'es-AR' }}</span>
+                } @else {
+                  <span class="dest-price-from">{{ 'flights.from' | translate }}</span>
+                  <span class="dest-price-amount">${{ vuelo.precioVuelo | number:'1.0-0':'es-AR' }}</span>
+                }
               }
             </div>
 
@@ -139,7 +149,7 @@
       </h3>
 
       <dl class="modal-datos">
-        <div><dt>{{ 'flights.date' | translate }}</dt><dd>{{ v.fechaSalida }}</dd></div>
+        <div><dt>{{ 'flights.date' | translate }}</dt><dd>{{ formatearFecha(v.fechaSalida) }}</dd></div>
         <div><dt>{{ 'flights.type' | translate }}</dt><dd>{{ v.escala ? ('flights.layover' | translate) : ('flights.direct' | translate) }}</dd></div>
         <div><dt>{{ 'flights.departure' | translate }}</dt><dd>{{ formatearHora(v.horaSalida) }}</dd></div>
         <div><dt>{{ 'flights.arrival' | translate }}</dt><dd>{{ formatearHora(v.horaLlegada) }}</dd></div>
@@ -148,17 +158,23 @@
       </dl>
 
       <div class="modal-precio">
-        @if (descuentoDe(v); as promo) {
-          <span class="promo-badge">
-            {{ 'flights.promoBadge' | translate:{ percent: promo.porcentaje } }}
-            @if (promo.descripcion) { · {{ promo.descripcion }} }
-          </span>
-          <span class="dest-price-from">{{ 'flights.from' | translate }}</span>
-          <span class="dest-price-original">${{ v.precioVuelo }}</span>
-          <span class="dest-price-amount dest-price-promo">${{ promo.precioConDescuento }}</span>
-        } @else {
-          <span class="dest-price-from">{{ 'flights.from' | translate }}</span>
-          <span class="dest-price-amount">${{ v.precioVuelo }}</span>
+        @if (mejorDescuento(v); as desc) {
+          @if (desc.tipo !== 'NINGUNO' && desc.porcentajeAplicado) {
+            <span class="promo-badge">
+              @if (desc.tipo === 'PERSONAL') {
+                {{ 'flights.staffDiscountBadge' | translate:{ percent: desc.porcentajeAplicado } }}
+              } @else {
+                {{ 'flights.promoBadge' | translate:{ percent: desc.porcentajeAplicado } }}
+                @if (desc.descripcion) { · {{ desc.descripcion }} }
+              }
+            </span>
+            <span class="dest-price-from">{{ 'flights.from' | translate }}</span>
+            <span class="dest-price-original">${{ desc.precioOriginal | number:'1.0-0':'es-AR' }}</span>
+            <span class="dest-price-amount dest-price-promo">${{ desc.precioFinal | number:'1.0-0':'es-AR' }}</span>
+          } @else {
+            <span class="dest-price-from">{{ 'flights.from' | translate }}</span>
+            <span class="dest-price-amount">${{ v.precioVuelo | number:'1.0-0':'es-AR' }}</span>
+          }
         }
       </div>
 
@@ -189,7 +205,7 @@
           →
           {{ av.aeropuertoDestino?.ciudad }} ({{ av.aeropuertoDestino?.codigoIata }})
         </strong>
-        <span>{{ av.fechaSalida }} · {{ 'flights.alertCurrentPrice' | translate }}: ${{ av.precioVuelo }}</span>
+        <span>{{ formatearFecha(av.fechaSalida) }} · {{ 'flights.alertCurrentPrice' | translate }}: ${{ precioEfectivo(av) | number:'1.0-0':'es-AR' }}</span>
       </p>
 
       <div class="alerta-campo">

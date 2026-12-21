@@ -36,6 +36,7 @@
         @case ('carritoVacio') { {{ 'booking.cartEmpty' | translate }} }
         @case ('variosVuelos') { {{ 'booking.chooseFlightFromCart' | translate }} }
         @case ('itemNoEncontrado') { {{ 'booking.itemNotFound' | translate }} }
+        @case ('vueloNoDisponible') { {{ 'availability.flightUnavailableCheckout' | translate }} }
         @case ('servidor') { {{ mensajeServidor() || ('booking.serverError' | translate) }} }
       }
     </p>
@@ -73,12 +74,14 @@
 
             <label class="form-group">
               <span>{{ 'booking.firstName' | translate }}</span>
-              <input type="text" class="form-control" placeholder="Ej. María" [formField]="campos.nombre" />
+              <input type="text" class="form-control" placeholder="Ej. María"
+                [formField]="campos.nombre"
+                (input)="alEscribirNombre(indicePasajero, 'nombre', $event)" />
               @if (campos.nombre().touched() && campos.nombre().invalid()) {
                 <small class="form-error" role="alert">
                   @switch (campos.nombre().errors()[0].kind) {
                     @case ('required') { {{ 'booking.nameRequired' | translate }} }
-                    @case ('pattern') { {{ 'booking.namePattern' | translate }} }
+                    @default { {{ 'booking.namePattern' | translate }} }
                   }
                 </small>
               }
@@ -86,12 +89,14 @@
 
             <label class="form-group">
               <span>{{ 'booking.lastName' | translate }}</span>
-              <input type="text" class="form-control" placeholder="Ej. González" [formField]="campos.apellido" />
+              <input type="text" class="form-control" placeholder="Ej. González"
+                [formField]="campos.apellido"
+                (input)="alEscribirNombre(indicePasajero, 'apellido', $event)" />
               @if (campos.apellido().touched() && campos.apellido().invalid()) {
                 <small class="form-error" role="alert">
                   @switch (campos.apellido().errors()[0].kind) {
                     @case ('required') { {{ 'booking.lastNameRequired' | translate }} }
-                    @case ('pattern') { {{ 'booking.lastNamePattern' | translate }} }
+                    @default { {{ 'booking.lastNamePattern' | translate }} }
                   }
                 </small>
               }
@@ -99,7 +104,7 @@
 
             <label class="form-group">
               <span>{{ 'booking.docType' | translate }}</span>
-              <select class="form-control" [formField]="campos.tipoDocumento">
+              <select class="form-control" [formField]="campos.tipoDocumento" (change)="alCambiarTipoDoc(indicePasajero)">
                 @for (tipo of tiposDocumento; track tipo.valor) {
                   <option [value]="tipo.valor">{{ tipo.etiqueta }}</option>
                 }
@@ -108,8 +113,12 @@
 
             <label class="form-group">
               <span>{{ 'booking.docNumber' | translate }}</span>
-              <input type="text" class="form-control" placeholder="Ej. 35123456"
-                [formField]="campos.documento" />
+              <input type="text" class="form-control"
+                [placeholder]="pasajero.tipoDocumento === 'DNI' ? 'Ej. 35123456' : 'Ej. AAB123456'"
+                [attr.inputmode]="pasajero.tipoDocumento === 'DNI' ? 'numeric' : 'text'"
+                [formField]="campos.documento"
+                (input)="alEscribirDocumento(indicePasajero, $event)"
+                (paste)="alPegarDocumento(indicePasajero, $event)" />
               @if (campos.documento().touched() && campos.documento().invalid()) {
                 <small class="form-error" role="alert">
                   @switch (campos.documento().errors()[0].kind) {
@@ -139,7 +148,9 @@
 
             <label class="form-group">
               <span>{{ 'booking.emailOptional' | translate }}</span>
-              <input type="email" class="form-control" placeholder="correo@ejemplo.com" [formField]="campos.email" />
+              <input type="email" class="form-control" placeholder="correo@ejemplo.com"
+                [formField]="campos.email"
+                (input)="alEscribirEmail(indicePasajero, $event)" />
               @if (campos.email().touched() && campos.email().invalid()) {
                 <small class="form-error" role="alert">{{ 'booking.emailInvalid' | translate }}</small>
               }
@@ -210,13 +221,12 @@
 
       <aside class="order-summary" aria-labelledby="titulo-resumen">
         <h2 id="titulo-resumen">{{ 'booking.summaryTitle' | translate }}</h2>
-        @if (descuentoVuelo(); as promo) {
+        @if (tipoDescuentoAplicado() === 'PROMOCIONAL' && descuentoVuelo(); as promo) {
           <p class="staff-discount-badge" role="status">
             {{ 'booking.promoFlightBadge' | translate:{ percent: promo.porcentaje } }}
             @if (promo.descripcion) { · {{ promo.descripcion }} }
           </p>
-        }
-        @if (aplicaDescuentoPersonal() && tasaDescuentoPersonal() > 0) {
+        } @else if (tipoDescuentoAplicado() === 'PERSONAL' && descuentoPersonal() > 0) {
           <p class="staff-discount-badge" role="status">
             {{ 'booking.staffDiscountBadge' | translate:{ rate: formatearPorcentaje(tasaDescuentoPersonal()) } }}
           </p>
@@ -262,6 +272,10 @@
           <p class="form-error" role="alert">
             {{ 'booking.cargoExceeded' | translate:{ selected: pesoEquipajeSeleccionado(), available: cap.pesoDisponibleKg } }}
           </p>
+        }
+
+        @if (errorDocumentosDuplicados()) {
+          <p class="form-error" role="alert">{{ 'booking.duplicateDocError' | translate }}</p>
         }
 
         @if (intentoContinuar() && formulario().invalid()) {

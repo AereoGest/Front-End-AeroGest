@@ -11,8 +11,10 @@ import { CarritoService } from '../../services/carritoService';
 import { I18nService } from '../../services/i18n';
 import { DescuentoVueloService } from '../../services/descuento-vuelo-service';
 import { VueloService } from '../../services/vuelo';
+import { Auth } from '../../services/auth';
+import { calcularMejorDescuentoUnitario } from '../../utils/descuentos.util';
 
-export type ErrorAsientos = 'carritoVacio' | 'variosVuelos' | 'itemNoEncontrado' | 'servidor' | 'sinAsientos';
+export type ErrorAsientos = 'carritoVacio' | 'variosVuelos' | 'itemNoEncontrado' | 'servidor' | 'sinAsientos' | 'vueloNoDisponible';
 
 export interface SeccionCabina {
   categoria: ClaseVuelo;
@@ -50,6 +52,7 @@ export class Asientos implements OnInit {
   private readonly vueloService = inject(VueloService);
   private readonly asientoService = inject(AsientoService);
   private readonly descuentoService = inject(DescuentoVueloService);
+  private readonly auth = inject(Auth);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -104,17 +107,38 @@ export class Asientos implements OnInit {
           return;
         }
         this.itemIdActual = item.id;
+        this.vueloIdActual = item.vueloId;
         this.seatsNeeded = Math.max(1, item.cantidad || 1);
 
+        if (item.disponible === false) {
+          this.limpiarSeleccion(item.vueloId);
+          this.cargando.set(false);
+          this.errorCarga.set('vueloNoDisponible');
+          this.cdr.detectChanges();
+          return;
+        }
+
         forkJoin({
-        vuelo: this.vueloService.obtenerPorId(item.vueloId),
-        asientos: this.asientoService.obtenerPorVuelo(item.vueloId),
-        descuento: this.descuentoService.obtenerVigentePorVuelo(item.vueloId).pipe(catchError(() => of(null))),
-      }).subscribe({
-        next: ({ vuelo, asientos, descuento }) => {
-          this.precioOriginal = Number(vuelo?.precioVuelo ?? 0);
-          this.basePrice = Number(descuento?.precioConDescuento ?? vuelo?.precioVuelo ?? 0);
-          this.porcentajeDescuento = descuento?.porcentaje ?? 0;
+          vuelo: this.vueloService.obtenerPorId(item.vueloId),
+          asientos: this.asientoService.obtenerPorVuelo(item.vueloId),
+          descuento: this.descuentoService.obtenerVigentePorVuelo(item.vueloId).pipe(catchError(() => of(null))),
+        }).subscribe({
+          next: ({ vuelo, asientos, descuento }) => {
+            if (vuelo?.estado !== 'PROGRAMADO' && vuelo?.estado !== 'REPROGRAMADO') {
+              this.limpiarSeleccion(item.vueloId);
+              this.cargando.set(false);
+              this.errorCarga.set('vueloNoDisponible');
+              this.cdr.detectChanges();
+              return;
+            }
+            const resDesc = calcularMejorDescuentoUnitario(
+              vuelo?.precioVuelo ?? 0,
+              descuento,
+              this.auth.esAdmin() || this.auth.esEmpleado()
+            );
+            this.precioOriginal = resDesc.precioOriginal;
+            this.basePrice = resDesc.precioFinal;
+            this.porcentajeDescuento = resDesc.porcentajeAplicado ?? 0;
             this.origen = vuelo?.aeropuertoOrigen?.ciudad
               ? `${vuelo.aeropuertoOrigen.ciudad} (${vuelo.aeropuertoOrigen.codigoIata})`
               : '—';
@@ -123,7 +147,8 @@ export class Asientos implements OnInit {
               : '—';
 
             const lista = asientos ?? [];
-            if (lista.length === 0) {
+            const libres = lista.filter((a) => !a.ocupado).length;
+            if (lista.length === 0 || libres < this.seatsNeeded) {
               this.limpiarSeleccion(item.vueloId);
               this.cargando.set(false);
               this.errorCarga.set('sinAsientos');

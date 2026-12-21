@@ -61,6 +61,12 @@
               <a routerLink="/carrito" class="seat-btn-secundario">{{ 'seats.goToCart' | translate }}</a>
             </div>
           }
+          @case ('vueloNoDisponible') {
+            <p>{{ 'availability.flightUnavailableCheckout' | translate }}</p>
+            <div class="seat-estado-acciones">
+              <a routerLink="/vuelos" class="seat-btn-secundario">{{ 'seats.goToFlights' | translate }}</a>
+            </div>
+          }
           @case ('sinAsientos') {
             <p>{{ 'seats.noSeats' | translate }}</p>
             <div class="seat-estado-acciones">
@@ -157,7 +163,7 @@
                 <s>$ {{ formatearPrecio(precioOriginal * seatsNeeded) }}</s>
                 (-{{ porcentajeDescuento }}%)
               }
-               {{ formatearPrecio(tarifaBaseTotal) }}
+              $ {{ formatearPrecio(tarifaBaseTotal) }}
             </span>
           </div>
             <div class="price-row">

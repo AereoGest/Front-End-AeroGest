@@ -15,11 +15,14 @@ import { I18nService } from '../../services/i18n';
 import { DatePickerDirective, formatearFechaIsoLocal } from '../../components/date-picker/date-picker';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { calcularMejorDescuentoUnitario, ResultadoDescuentoUnitario } from '../../utils/descuentos.util';
+import { formatearDuracionVuelo, formatearFechaArg } from '../../utils/fechas.util';
+import { FiltroEntradaDirective } from '../../directives/filtro-entrada';
 
 @Component({
   selector: 'app-vuelos',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, DatePickerDirective],
+  imports: [CommonModule, TranslatePipe, DatePickerDirective, FiltroEntradaDirective],
   templateUrl: './vuelos.html',
   styleUrl: './vuelos.css',
 })
@@ -142,13 +145,23 @@ export class Vuelos implements OnInit {
     });
   }
 
+  protected readonly formatearFecha = formatearFechaArg;
+
+  protected esPersonal(): boolean {
+    return this.auth.esAdmin() || this.auth.esEmpleado();
+  }
+
   protected descuentoDe(vuelo: Vuelo): DescuentoVuelo | null {
     if (vuelo.id === undefined) return null;
     return this.descuentosPorVuelo()[Number(vuelo.id)] ?? null;
   }
 
+  protected mejorDescuento(vuelo: Vuelo): ResultadoDescuentoUnitario {
+    return calcularMejorDescuentoUnitario(vuelo.precioVuelo, this.descuentoDe(vuelo), this.esPersonal());
+  }
+
   protected precioEfectivo(vuelo: Vuelo): number {
-    return this.descuentoDe(vuelo)?.precioConDescuento ?? vuelo.precioVuelo ?? 0;
+    return this.mejorDescuento(vuelo).precioFinal;
   }
 
   private cargarDescuentosVigentes(): void {
@@ -172,12 +185,7 @@ export class Vuelos implements OnInit {
   }
 
   protected duracion(vuelo: Vuelo): string {
-    const salida = new Date(`${vuelo.fechaSalida}T${vuelo.horaSalida}`);
-    const llegada = new Date(`${vuelo.fechaLlegada}T${vuelo.horaLlegada}`);
-    const minutos = Math.max(0, Math.round((llegada.getTime() - salida.getTime()) / 60000));
-    const horas = Math.floor(minutos / 60);
-    const resto = minutos % 60;
-    return `${horas}h ${resto.toString().padStart(2, '0')}m`;
+    return formatearDuracionVuelo(vuelo);
   }
   
   // true si el vuelo ya despegó (fecha + hora de salida anteriores a ahora).
@@ -197,8 +205,9 @@ export class Vuelos implements OnInit {
   private limpiarCiudad(valor: string): string {
     return valor
       .replace(/\(.*?\)/g, '')
-      .replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, '')
-      .trim();
+      .replace(/[^a-zA-ZáéíóúÁÉÍÓÚüÜïÏñÑ' .\-]/g, '')
+      .trim()
+      .slice(0, 100);
   }
 
   protected abrirDetalle (vuelo: Vuelo) {
@@ -226,19 +235,23 @@ export class Vuelos implements OnInit {
   }
 
   async cargarFavoritos(): Promise<void> {
-  try {
-    const favoritos = await firstValueFrom(
-      this.http.get<any[]>('/api/favoritos')
-    );
+    if (!this.auth.estaAutenticado()) {
+      this.favoritosIds.set([]);
+      return;
+    }
+    try {
+      const favoritos = await firstValueFrom(
+        this.http.get<any[]>('/api/favoritos')
+      );
 
-    this.favoritosIds.set(
-      favoritos.map(f => f.vueloId)
-    );
+      this.favoritosIds.set(
+        (favoritos ?? []).map(f => f.vueloId)
+      );
 
-  } catch (error) {
-    console.error('Error al cargar favoritos:', error);
+    } catch (error) {
+      this.favoritosIds.set([]);
+    }
   }
-}
 
 esFavorito(vueloId: string | number | undefined): boolean {
   if (vueloId === undefined) return false;
@@ -277,7 +290,7 @@ async toggleFavorito(vuelo: any): Promise<void> {
         ids.filter(id => id !== vueloId)
       );
 
-      this.mensajeExito.set('Vuelo eliminado de favoritos');
+      this.mostrarMensaje(this.mensajeExito, this.i18n.t('favorites.messages.removed'));
 
     } else {
 
@@ -291,17 +304,14 @@ async toggleFavorito(vuelo: any): Promise<void> {
 
       this.favoritosIds.update(ids => [...ids, vueloId]);
 
-      this.mensajeExito.set('Vuelo agregado a favoritos');
+      this.mostrarMensaje(this.mensajeExito, this.i18n.t('flights.addedToFavorites'));
     }
 
   } catch (error: any) {
-
-    console.error('Error al modificar favoritos:', error);
-
-    this.mensajeError.set(
-      error.error?.message || 'No se pudo modificar favoritos'
+    this.mostrarMensaje(
+      this.mensajeError,
+      error.error?.message || this.i18n.t('common.error')
     );
-
   }
 
 }

@@ -10,6 +10,44 @@
       }
     </header>
 
+    @if (itemsRemovidos().length > 0) {
+      <div class="carrito-removidos" role="alert">
+        <p class="carrito-removidos-titulo">{{ 'cart.removedNotice' | translate }}</p>
+        @for (rem of itemsRemovidos(); track rem.vueloId) {
+          <div class="carrito-removido-card">
+            <p class="carrito-removido-texto">
+              <strong>{{ rem.ruta || ('#' + rem.vueloId) }}</strong> — {{ etiquetaMotivo(rem.motivo) }}
+            </p>
+            @if (rem.alternativas && rem.alternativas.length > 0) {
+              <div class="carrito-alternativas">
+                <span class="alt-titulo">{{ 'availability.alternativesTitle' | translate }}</span>
+                <div class="alt-lista">
+                  @for (alt of rem.alternativas; track alt.id) {
+                    <div class="alt-chip">
+                      <span>
+                        {{ formatearFecha(alt.fechaSalida) }} {{ alt.horaSalida?.slice(0, 5) }} ·
+                        <strong>{{ formatearPrecio(alt.precioFinal) }}</strong>
+                        @if (alt.porcentajeDescuento > 0) {
+                          <em class="alt-desc">(-{{ alt.porcentajeDescuento }}%)</em>
+                        }
+                      </span>
+                      <button
+                        type="button"
+                        class="btn btn-dark btn-sm"
+                        [disabled]="agregandoAltId() === alt.id"
+                        (click)="agregarAlternativo(alt.id)">
+                        {{ 'availability.addAlternative' | translate }}
+                      </button>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+
     <div class="carrito-layout">
       <div>
         @if (cargando()) {
@@ -30,8 +68,25 @@
                   <h2 class="item-ruta">
                     {{ item.vuelo?.aeropuertoOrigen?.ciudad ?? '—' }} → {{ item.vuelo?.aeropuertoDestino?.ciudad ?? '—' }}
                   </h2>
-                  <p class="item-detalle">{{ 'cart.flightNumber' | translate:{ id: item.vueloId } }}</p>
-                  @if (item.asientosDisponibles === 0) {
+                  <p class="item-detalle">
+                    {{ 'cart.flightNumber' | translate:{ id: item.vueloId } }}
+                    @if (item.vuelo?.fechaSalida) {
+                      · {{ formatearFecha(item.vuelo?.fechaSalida) }} {{ item.vuelo?.horaSalida?.slice(0, 5) }}
+                    }
+                  </p>
+                  @if (porcentajeDescuentoItem(item) > 0) {
+                    <span class="item-desc-badge">
+                      -{{ porcentajeDescuentoItem(item) }}%
+                      @if (item.tipoDescuento === 'PERSONAL') {
+                        · {{ 'cart.staffDiscount' | translate }}
+                      } @else if (item.descripcionDescuento) {
+                        · {{ item.descripcionDescuento }}
+                      }
+                    </span>
+                  }
+                  @if (item.disponible === false) {
+                    <p class="item-aviso item-aviso--error" role="alert">{{ etiquetaMotivo(item.motivoNoDisponible) }}</p>
+                  } @else if (item.asientosDisponibles === 0) {
                     <p class="item-aviso item-aviso--error" role="alert">{{ 'cart.noSeatsLeft' | translate }}</p>
                   } @else if (excedeAsientos(item)) {
                     <p class="item-aviso item-aviso--error" role="alert">
@@ -52,7 +107,12 @@
                     [disabled]="!puedeSumarPasaje(item)" (click)="cambiarCantidad(item, 1)">+</button>
                 </div>
 
-                <p class="item-precio">{{ formatearPrecio(subtotalItem(item)) }}</p>
+                <div class="item-precio-bloque">
+                  @if (porcentajeDescuentoItem(item) > 0) {
+                    <span class="item-precio-tachado">{{ formatearPrecio(subtotalOriginalItem(item)) }}</span>
+                  }
+                  <p class="item-precio">{{ formatearPrecio(subtotalItem(item)) }}</p>
+                </div>
 
                 <button type="button" class="btn btn-primary item-quitar" (click)="eliminarItem(item)">
                   {{ 'cart.remove' | translate }}
@@ -61,7 +121,7 @@
                 <button
                   type="button"
                   class="btn btn-dark btn-reservar"
-                  [disabled]="cargando() || excedeAsientos(item) || item.asientosDisponibles === 0"
+                  [disabled]="cargando() || item.disponible === false || excedeAsientos(item) || item.asientosDisponibles === 0"
                   [routerLink]="['/asientos']"
                   [queryParams]="{ item: item.id }">
                   {{ 'cart.checkout' | translate }}
@@ -77,8 +137,14 @@
         <dl>
           <div class="resumen-fila">
             <dt>{{ 'cart.subtotal' | translate }}</dt>
-            <dd>{{ formatearPrecio(total()) }}</dd>
+            <dd>{{ formatearPrecio(subtotalOriginal()) }}</dd>
           </div>
+          @if (ahorroTotal() > 0) {
+            <div class="resumen-fila resumen-descuento">
+              <dt>{{ 'cart.discounts' | translate }}</dt>
+              <dd>-{{ formatearPrecio(ahorroTotal()) }}</dd>
+            </div>
+          }
           <div class="resumen-fila resumen-total">
             <dt>{{ 'cart.total' | translate }}</dt>
             <dd>{{ formatearPrecio(total()) }}</dd>

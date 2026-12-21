@@ -3,7 +3,7 @@
 }
 
 .alerts-page {
-  padding: 104px 0 80px;
+  padding: clamp(28px, 6vw, 72px) 0 80px;
 }
 
 .alerts-header {
@@ -42,6 +42,7 @@
 
 .alerts-stats {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
@@ -81,6 +82,7 @@
 
 .alerts-tabs {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 4px;
   border-radius: var(--radius-md);
@@ -191,6 +193,30 @@
 
 .alert-card--pausada {
   opacity: 0.78;
+}
+
+.alert-card--unavailable {
+  opacity: 0.82;
+  border-color: var(--danger-border);
+}
+
+.status-badge--unavailable {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
+}
+
+.diff-badge--promo {
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--success-border);
+}
+
+.price-original {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-decoration: line-through;
+  white-space: nowrap;
 }
 
 .alert-main {

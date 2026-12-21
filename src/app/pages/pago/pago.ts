@@ -12,19 +12,33 @@ import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   FormField,
-  email,
   form,
   maxLength,
   required,
   submit,
   validate
 } from '@angular/forms/signals';
-import { PagoRequest, PagoResponse, SituacionFiscal } from '../../Models/Pago';
+import { PagoRequest, PagoResponse, PaisFacturacion, SituacionFiscal } from '../../Models/Pago';
 import { CheckoutService } from '../../services/checkout-service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { I18nService } from '../../services/i18n';
 import { Auth } from '../../services/auth';
 import { MillasService } from '../../services/millas-service';
+import {
+  esCuitCuilValido,
+  esDniValido,
+  esEmailValido,
+  esIdFiscalExteriorValido,
+  esNombreValido,
+  esTelefonoInternacionalValido,
+  normalizarEmail,
+  sanitizarDni,
+  sanitizarNombre,
+  sanitizarTelefonoInternacional,
+  sanitizarVencimientoTarjeta,
+  tipoComprobantePara,
+} from '../../utils/validaciones.util';
+import { formatearFechaArg } from '../../utils/fechas.util';
 
 // Lo carga el script del SDK de Mercado Pago en index.html.
 declare const MercadoPago: any;
@@ -33,6 +47,7 @@ declare const MercadoPago: any;
 interface Facturacion {
   email: string;
   telefono: string;
+  paisFacturacion: PaisFacturacion;
   cuil: string;
   situacionFiscal: SituacionFiscal;
 }
@@ -49,13 +64,6 @@ const SITUACIONES_FISCALES: SituacionFiscal[] = [
   'Monotributista',
   'Exento',
 ];
-
-const TELEFONO_REGEX = /^\d{10,11}$/;
-const CUIL_REGEX = /^\d{11}$/;
-
-function soloDigitosTelefono(telefono: string): string {
-  return telefono.replace(/[\s\-()+]/g, '');
-}
 
 function soloDigitosCuil(cuil: string): string {
   return cuil.replace(/[-\s]/g, '');
@@ -75,12 +83,10 @@ interface DatosTarjeta {
 
 type CampoTarjeta = 'numero' | 'titular' | 'vencimiento' | 'cvv' | 'numeroDoc';
 
-const SOLO_LETRAS = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ ]+$/;
 const NUMERO_TARJETA_REGEX = /^\d{13,16}$/;
 const VENCIMIENTO_REGEX = /^(0[1-9]|1[0-2])\/(\d{2})$/;
 const CVV_REGEX = /^\d{3,4}$/;
-const DNI_REGEX = /^\d{7,8}$/;
-const DOC_OTRO_REGEX = /^[a-zA-Z0-9]{5,20}$/;
+const DOC_OTRO_REGEX = /^[A-Z0-9]{5,20}$/;
 
 // Algoritmo de Luhn: detecta números de tarjeta mal tipeados.
 function pasaLuhn(numero: string): boolean {
@@ -107,7 +113,7 @@ function errorNumeroTarjeta(numero: string): string | null {
 function errorTitular(titular: string): string | null {
   const valor = titular.trim();
   if (!valor) return 'required';
-  if (valor.length < 3 || !SOLO_LETRAS.test(valor)) return 'invalido';
+  if (valor.length < 3 || !esNombreValido(valor)) return 'invalido';
   return null;
 }
 
@@ -130,12 +136,11 @@ function errorCvv(cvv: string): string | null {
 
 function errorDocumento(tipo: string, numero: string): string | null {
   if (!numero) return 'required';
-  if (tipo.toUpperCase() === 'DNI') return DNI_REGEX.test(numero) ? null : 'dni';
-  return DOC_OTRO_REGEX.test(numero) ? null : 'otro';
+  if (tipo.toUpperCase() === 'DNI') return esDniValido(numero) ? null : 'dni';
+  return DOC_OTRO_REGEX.test(numero.toUpperCase()) ? null : 'otro';
 }
+
 // Paso 4 del checkout (/checkoutReserva/pago): facturación, tarjeta y pago.
-// Los pasajeros, el vuelo y el total vienen de CheckoutService (los cargó la página de pasajeros).
-// El guard checkoutPagoGuard no deja entrar si los pasajeros no se completaron.
 @Component({
   selector: 'app-pago',
   standalone: true,
@@ -149,9 +154,7 @@ export class Pago implements OnDestroy {
   private readonly auth = inject(Auth);
   private readonly millasService = inject(MillasService);
 
-  // <form #formularioPago> del html, donde se monta el SDK de Mercado Pago.
   private readonly formularioPago = viewChild<ElementRef<HTMLFormElement>>('formularioPago');
-  // Ventana de confirmación (<dialog #confirmacion> del html).
   private readonly confirmacion = viewChild.required<ElementRef<HTMLDialogElement>>('confirmacion');
 
   protected readonly situacionesFiscales = SITUACIONES_FISCALES;
@@ -160,6 +163,7 @@ export class Pago implements OnDestroy {
   protected readonly itemId = computed(() => this.checkout.item()?.id ?? null);
   protected readonly pasajeros = this.checkout.pasajeros;
   protected readonly descuentoVuelo = this.checkout.descuentoVuelo;
+  protected readonly tipoDescuentoAplicado = this.checkout.tipoDescuentoAplicado;
   private readonly publicKey = this.checkout.publicKey;
 
   // Resumen de precios (se calcula en el servicio, lo usan las dos páginas).
@@ -174,49 +178,62 @@ export class Pago implements OnDestroy {
   protected readonly descuentoPersonal = this.checkout.descuentoPersonal;
   protected readonly total = this.checkout.total;
   protected readonly asientosTexto = this.checkout.asientosTexto;
-  
+
   // ---------- Millas (SCRUM-58: canje como descuento) ----------
   protected readonly saldoMillas = signal(0);
   private readonly pesosPorMillaGanada = signal(100);
   private readonly pesosPorMillaCanjeada = signal(1);
   protected readonly millasAUsar = signal(0);
 
-  // No se pueden usar más millas que el saldo ni más que el total
   protected readonly maxMillas = computed(() =>
     Math.max(Math.min(this.saldoMillas(), Math.floor(this.total() / this.pesosPorMillaCanjeada())), 0)
   );
   protected readonly descuentoMillas = computed(() => this.millasAUsar() * this.pesosPorMillaCanjeada());
   protected readonly totalAPagar = computed(() => Math.max(this.total() - this.descuentoMillas(), 0));
   protected readonly pagaTodoConMillas = computed(() => this.millasAUsar() > 0 && this.totalAPagar() === 0);
-  // SCRUM-95: 1 milla cada $100 pagados en dinero
   protected readonly millasAGanar = computed(() => Math.floor(this.totalAPagar() / this.pesosPorMillaGanada()));
-  // Lo que se muestra en el modal de confirmación (se guarda al pagar)
   protected readonly millasGanadas = signal(0);
 
   // Formulario de facturación con signals.
   protected readonly datosFacturacion = signal<Facturacion>({
-    email: this.auth.emailUsuario() ?? '',
+    email: normalizarEmail(this.auth.emailUsuario() ?? ''),
     telefono: '',
+    paisFacturacion: 'AR',
     cuil: '',
     situacionFiscal: 'Consumidor Final',
   });
 
+  protected readonly esArgentina = computed(() => this.datosFacturacion().paisFacturacion === 'AR');
+  protected readonly tipoComprobante = computed(() =>
+    tipoComprobantePara(this.datosFacturacion().situacionFiscal)
+  );
+
   // Los mensajes de error se arman en el html según el `kind` de cada error.
   protected readonly facturacion = form(this.datosFacturacion, (datos) => {
     required(datos.email);
-    email(datos.email);
+    validate(datos.email, ({ value }) => {
+      const v = value();
+      if (!v) return undefined;
+      return esEmailValido(v) ? undefined : { kind: 'email' };
+    });
 
     required(datos.telefono);
     validate(datos.telefono, ({ value }) => {
-      const telefono = soloDigitosTelefono(value());
-      return telefono && !TELEFONO_REGEX.test(telefono) ? { kind: 'telefono' } : undefined;
+      const v = value();
+      if (!v) return undefined;
+      return esTelefonoInternacionalValido(v) ? undefined : { kind: 'telefono' };
     });
 
     required(datos.cuil);
-    maxLength(datos.cuil, 13);
-    validate(datos.cuil, ({ value }) => {
-      const cuil = soloDigitosCuil(value());
-      return cuil && !CUIL_REGEX.test(cuil) ? { kind: 'cuil' } : undefined;
+    maxLength(datos.cuil, 20);
+    validate(datos.cuil, ({ value, valueOf }) => {
+      const v = (value() ?? '').trim();
+      if (!v) return undefined;
+      const pais = valueOf(datos.paisFacturacion);
+      if (pais === 'AR') {
+        return esCuitCuilValido(v) ? undefined : { kind: 'cuil' };
+      }
+      return esIdFiscalExteriorValido(v) ? undefined : { kind: 'idExterior' };
     });
   });
 
@@ -231,7 +248,6 @@ export class Pago implements OnDestroy {
 
   protected readonly ocupado = computed(() => this.generandoToken() || this.procesando());
 
-  
   // Datos y errores de la tarjeta.
   protected readonly tarjeta = signal<DatosTarjeta>({
     numero: '',
@@ -266,20 +282,63 @@ export class Pago implements OnDestroy {
 
   constructor() {
     afterRenderEffect(() => {
-            // Si las millas cubren todo no hace falta la tarjeta, así que no se vuelve a montar
       if (this.formularioPago() && this.publicKey() && this.totalAPagar() > 0) {
         this.montarFormularioTarjeta(this.totalAPagar());
       }
     });
-    
+
     this.millasService.obtenerMisMillas().subscribe({
       next: (millas) => {
         this.saldoMillas.set(millas.saldo);
         this.pesosPorMillaGanada.set(millas.pesosPorMillaGanada || 100);
         this.pesosPorMillaCanjeada.set(millas.pesosPorMillaCanjeada || 1);
       },
-      error: () => this.saldoMillas.set(0), // sin saldo no se muestra el canje
+      error: () => this.saldoMillas.set(0),
     });
+  }
+
+  // ---------- Facturación: sanitización en vivo y pegado ----------
+
+  protected alEscribirEmailFacturacion(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    const limpio = normalizarEmail(input.value);
+    if (limpio !== input.value) input.value = limpio;
+    this.datosFacturacion.update((d) => ({ ...d, email: limpio }));
+  }
+
+  protected alEscribirTelefonoFacturacion(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    const limpio = sanitizarTelefonoInternacional(input.value);
+    if (limpio !== input.value) input.value = limpio;
+    this.datosFacturacion.update((d) => ({ ...d, telefono: limpio }));
+  }
+
+  protected alEscribirIdFiscal(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    const limpio = this.esArgentina()
+      ? input.value.replace(/\D/g, '').slice(0, 11)
+      : input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+    if (limpio !== input.value) input.value = limpio;
+    this.datosFacturacion.update((d) => ({ ...d, cuil: limpio }));
+  }
+
+  protected alPegarIdFiscal(evento: ClipboardEvent): void {
+    evento.preventDefault();
+    const pegado = evento.clipboardData?.getData('text') ?? '';
+    const limpio = this.esArgentina()
+      ? pegado.replace(/\D/g, '').slice(0, 11)
+      : pegado.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+    const input = evento.target as HTMLInputElement;
+    input.value = limpio;
+    this.datosFacturacion.update((d) => ({ ...d, cuil: limpio }));
+  }
+
+  protected alCambiarPaisFacturacion(): void {
+    const d = this.datosFacturacion();
+    const limpio = d.paisFacturacion === 'AR'
+      ? d.cuil.replace(/\D/g, '').slice(0, 11)
+      : d.cuil.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+    this.datosFacturacion.update((curr) => ({ ...curr, cuil: limpio }));
   }
 
   // ---------- Millas ----------
@@ -305,7 +364,7 @@ export class Pago implements OnDestroy {
   }
 
   protected formatearPrecio(valor: number): string {
-    return `$${valor.toLocaleString('es-AR')}`;
+    return `$${Math.round(valor).toLocaleString('es-AR')}`;
   }
 
   protected formatearPorcentaje(tasa: number): string {
@@ -313,15 +372,9 @@ export class Pago implements OnDestroy {
   }
 
   protected formatearFecha(fecha: string): string {
-    return new Date(`${fecha}T00:00:00`).toLocaleDateString('es-AR', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
+    return formatearFechaArg(fecha);
   }
 
-  
   protected mostrarErrorTarjeta(campo: CampoTarjeta): boolean {
     const tocado = this.camposTocados().has(campo) || this.intentoPagar();
     return tocado && this.erroresTarjeta()[campo] !== null;
@@ -331,39 +384,53 @@ export class Pago implements OnDestroy {
     this.camposTocados.update((tocados) => new Set(tocados).add(campo));
   }
 
+  private sanitizarCampoTarjeta(campo: CampoTarjeta, raw: string): string {
+    switch (campo) {
+      case 'numero':
+        return raw.replace(/\D/g, '').slice(0, 16);
+      case 'titular':
+        return sanitizarNombre(raw, 100);
+      case 'vencimiento':
+        return sanitizarVencimientoTarjeta(raw);
+      case 'cvv':
+        return raw.replace(/\D/g, '').slice(0, 4);
+      case 'numeroDoc':
+        return this.esDni()
+          ? sanitizarDni(raw)
+          : raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+    }
+  }
+
   // Limpia lo que escribe el usuario y guarda el valor para validarlo.
   protected alEscribirTarjeta(campo: CampoTarjeta, evento: Event): void {
     const input = evento.target as HTMLInputElement;
-    let valor = input.value;
-
-    switch (campo) {
-      case 'numero':
-      case 'cvv':
-        valor = valor.replace(/\D/g, '');
-        break;
-      case 'vencimiento': {
-        // Pone la barra sola: "1228" -> "12/28"
-        const digitos = valor.replace(/\D/g, '').slice(0, 4);
-        valor = digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
-        break;
-      }
-      case 'numeroDoc':
-        valor = this.esDni() ? valor.replace(/\D/g, '') : valor.replace(/[^a-zA-Z0-9]/g, '');
-        break;
-    }
-
+    const valor = this.sanitizarCampoTarjeta(campo, input.value);
     if (valor !== input.value) {
       input.value = valor;
     }
     this.tarjeta.update((t) => ({ ...t, [campo]: valor }));
   }
 
-  protected alCambiarTipoDoc(evento: Event): void {
-    const tipo = (evento.target as HTMLSelectElement).value;
-    this.tarjeta.update((t) => ({ ...t, tipoDoc: tipo }));
+  // Maneja pegado con espacios, puntos o barras (ej. "4509 9535 6623 3704", "11/2030", "47.666.666") sin truncar.
+  protected alPegarTarjeta(campo: CampoTarjeta, evento: ClipboardEvent): void {
+    evento.preventDefault();
+    const pegado = evento.clipboardData?.getData('text') ?? '';
+    const valor = this.sanitizarCampoTarjeta(campo, pegado);
+    const input = evento.target as HTMLInputElement;
+    input.value = valor;
+    this.tarjeta.update((t) => ({ ...t, [campo]: valor }));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
-  // El SDK carga las opciones del tipo de documento solo, así que lo leemos antes de validar.
+  protected alCambiarTipoDoc(evento: Event): void {
+    const tipo = (evento.target as HTMLSelectElement).value;
+    this.tarjeta.update((t) => ({
+      ...t,
+      tipoDoc: tipo,
+      numeroDoc: tipo.toUpperCase() === 'DNI' ? sanitizarDni(t.numeroDoc) : t.numeroDoc,
+    }));
+  }
+
   private sincronizarTipoDoc(): void {
     const select = document.getElementById('docType') as HTMLSelectElement | null;
     if (select?.value) {
@@ -371,17 +438,16 @@ export class Pago implements OnDestroy {
     }
   }
 
-    protected enviar(): void {
+  protected enviar(): void {
     if (this.ocupado()) {
       return;
     }
     this.intentoPagar.set(true);
     this.errorTarjeta.set(null);
-        this.estadoPago.set(null);
+    this.estadoPago.set(null);
     this.sincronizarTipoDoc();
 
     submit(this.facturacion, async () => {
-            // Si las millas cubren todo, no se usa la tarjeta ni Mercado Pago
       if (this.pagaTodoConMillas()) {
         this.pagar(this.armarPagoConMillas());
         return undefined;
@@ -410,13 +476,11 @@ export class Pago implements OnDestroy {
                (this.formularioTarjeta.getCardFormData?.() as { token?: string } | undefined)?.token);
 
         if (!tokenId) {
-          console.warn('[MercadoPago] No se pudo generar token de tarjeta:', respuestaToken);
           this.errorTarjeta.set('tarjetaInvalida');
           return undefined;
         }
         this.pagar(this.armarPago(tokenId));
-      } catch (err) {
-        console.error('Error al tokenizar tarjeta:', err);
+      } catch {
         this.errorTarjeta.set('tarjetaInvalida');
       } finally {
         this.generandoToken.set(false);
@@ -458,7 +522,9 @@ export class Pago implements OnDestroy {
     const datosTarjeta = this.formularioTarjeta?.getCardFormData() ?? {};
     const facturacion = this.datosFacturacion();
 
-    const cuilLimpio = soloDigitosCuil(facturacion.cuil);
+    const idFiscalLimpio = facturacion.paisFacturacion === 'AR'
+      ? soloDigitosCuil(facturacion.cuil)
+      : facturacion.cuil.trim().toUpperCase();
     const primerPasajeroDoc = this.pasajeros()[0]?.documento || '';
 
     return {
@@ -466,28 +532,33 @@ export class Pago implements OnDestroy {
       installments: Number(datosTarjeta.installments) || 1,
       paymentMethodId: datosTarjeta.paymentMethodId || 'visa',
       issuerId: datosTarjeta.issuerId || null,
-      payerEmail: facturacion.email.trim(),
-      payerDocType: (datosTarjeta.identificationType || 'DNI').trim(),
-      payerDocNumber: (datosTarjeta.identificationNumber || cuilLimpio || primerPasajeroDoc || '11111111').trim(),
-      cuil: cuilLimpio,
+      payerEmail: normalizarEmail(facturacion.email),
+      payerDocType: (datosTarjeta.identificationType || this.tarjeta().tipoDoc || 'DNI').trim(),
+      payerDocNumber: (datosTarjeta.identificationNumber || this.tarjeta().numeroDoc || primerPasajeroDoc || idFiscalLimpio).trim(),
+      cuil: idFiscalLimpio,
+      paisFacturacion: facturacion.paisFacturacion,
+      telefono: facturacion.telefono.trim(),
       situacionFiscal: facturacion.situacionFiscal,
-            millasACanjear: this.millasAUsar(),
+      millasACanjear: this.millasAUsar(),
     };
   }
 
-  // Pago cubierto entero con millas: el back no llama a Mercado Pago, así que no hay token de tarjeta.
   private armarPagoConMillas(): PagoRequest {
     const facturacion = this.datosFacturacion();
-    const cuilLimpio = soloDigitosCuil(facturacion.cuil);
+    const idFiscalLimpio = facturacion.paisFacturacion === 'AR'
+      ? soloDigitosCuil(facturacion.cuil)
+      : facturacion.cuil.trim().toUpperCase();
     return {
       token: 'MILLAS',
       installments: 1,
       paymentMethodId: 'millas',
       issuerId: null,
-      payerEmail: facturacion.email.trim(),
+      payerEmail: normalizarEmail(facturacion.email),
       payerDocType: 'DNI',
-      payerDocNumber: (this.pasajeros()[0]?.documento || cuilLimpio || '11111111').trim(),
-      cuil: cuilLimpio,
+      payerDocNumber: (this.pasajeros()[0]?.documento || idFiscalLimpio).trim(),
+      cuil: idFiscalLimpio,
+      paisFacturacion: facturacion.paisFacturacion,
+      telefono: facturacion.telefono.trim(),
       situacionFiscal: facturacion.situacionFiscal,
       millasACanjear: this.millasAUsar(),
     };
@@ -500,8 +571,8 @@ export class Pago implements OnDestroy {
 
     if (typeof MercadoPago === 'undefined') {
       setTimeout(() => {
-        if (typeof MercadoPago !== 'undefined' && this.formularioPago() && this.publicKey()) {
-          this.montarFormularioTarjeta(this.total());
+        if (typeof MercadoPago !== 'undefined' && this.formularioPago() && this.publicKey() && this.totalAPagar() > 0) {
+          this.montarFormularioTarjeta(this.totalAPagar());
         }
       }, 500);
       return;

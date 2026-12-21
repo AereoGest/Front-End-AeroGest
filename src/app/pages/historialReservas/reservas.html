@@ -186,6 +186,17 @@
         <dt>{{ 'myBookings.total' | translate }}</dt>
         <dd>{{ formatearPrecio(reserva.valor) }}</dd>
       </div>
+      @if (reserva.montoDescuentoPromocional && reserva.montoDescuentoPromocional > 0) {
+        <div>
+          <dt>{{ 'myBookings.promoDiscount' | translate }}</dt>
+          <dd>−{{ formatearPrecio(reserva.montoDescuentoPromocional) }} ({{ reserva.porcentajeDescuentoPromocional }}%)</dd>
+        </div>
+      } @else if (reserva.montoDescuentoPersonal && reserva.montoDescuentoPersonal > 0) {
+        <div>
+          <dt>{{ 'myBookings.staffDiscount' | translate }}</dt>
+          <dd>−{{ formatearPrecio(reserva.montoDescuentoPersonal) }} ({{ reserva.porcentajeDescuentoPersonal }}%)</dd>
+        </div>
+      }
       <div class="completo">
         <dt>{{ 'myBookings.status' | translate }}</dt>
         <dd><span class="estado-badge" [attr.data-estado]="estadoVisual(reserva)">{{ etiquetaReserva(reserva) }}</span></dd>

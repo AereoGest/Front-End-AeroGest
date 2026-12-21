@@ -52,12 +52,13 @@
           <label class="form-group">
             <span>{{ 'profile.email' | translate }}</span>
             <input type="email" class="form-control" placeholder="correo@ejemplo.com"
-              autocomplete="email" [formField]="facturacion.email" />
+              autocomplete="email" [formField]="facturacion.email"
+              (input)="alEscribirEmailFacturacion($event)" />
             @if (facturacion.email().touched() && facturacion.email().invalid()) {
               <small class="form-error" role="alert">
                 @switch (facturacion.email().errors()[0].kind) {
                   @case ('required') { {{ 'auth.emailRequired' | translate }} }
-                  @case ('email') { {{ 'auth.emailInvalid' | translate }} }
+                  @default { {{ 'auth.emailInvalid' | translate }} }
                 }
               </small>
             }
@@ -65,8 +66,9 @@
 
           <label class="form-group">
             <span>{{ 'payment.phone' | translate }}</span>
-            <input type="tel" class="form-control" placeholder="+54 11 1234 5678"
-              autocomplete="tel" [formField]="facturacion.telefono" />
+            <input type="tel" class="form-control" placeholder="+5491112345678"
+              autocomplete="tel" [formField]="facturacion.telefono"
+              (input)="alEscribirTelefonoFacturacion($event)" />
             @if (facturacion.telefono().touched() && facturacion.telefono().invalid()) {
               <small class="form-error" role="alert">
                 {{ 'payment.phoneInvalid' | translate }}
@@ -75,12 +77,28 @@
           </label>
 
           <label class="form-group">
-            <span>{{ 'payment.cuil' | translate }}</span>
-            <input type="text" class="form-control" placeholder="Ej. 20351234561"
-              inputmode="numeric" [formField]="facturacion.cuil" />
+            <span>{{ 'payment.billingCountry' | translate }}</span>
+            <select class="form-control" [formField]="facturacion.paisFacturacion" (change)="alCambiarPaisFacturacion()">
+              <option value="AR">{{ 'payment.countryArgentina' | translate }}</option>
+              <option value="EXTERIOR">{{ 'payment.countryForeign' | translate }}</option>
+            </select>
+          </label>
+
+          <label class="form-group">
+            <span>{{ (esArgentina() ? 'payment.cuil' : 'payment.foreignTaxId') | translate }}</span>
+            <input type="text" class="form-control"
+              [placeholder]="esArgentina() ? 'Ej. 20351234564' : 'Ej. US12345678'"
+              [attr.inputmode]="esArgentina() ? 'numeric' : 'text'"
+              [formField]="facturacion.cuil"
+              (input)="alEscribirIdFiscal($event)"
+              (paste)="alPegarIdFiscal($event)" />
             @if (facturacion.cuil().touched() && facturacion.cuil().invalid()) {
               <small class="form-error" role="alert">
-                {{ 'payment.cuilInvalid' | translate }}
+                @switch (facturacion.cuil().errors()[0].kind) {
+                  @case ('required') { {{ 'payment.fieldRequired' | translate }} }
+                  @case ('idExterior') { {{ 'payment.foreignTaxIdInvalid' | translate }} }
+                  @default { {{ 'payment.cuilInvalid' | translate }} }
+                }
               </small>
             }
           </label>
@@ -92,6 +110,7 @@
                 <option [value]="situacion">{{ situacion }}</option>
               }
             </select>
+            <small class="muted">{{ 'payment.invoiceTypeHint' | translate:{ type: tipoComprobante() } }}</small>
           </label>
         </fieldset>
       </section>
@@ -142,7 +161,9 @@
             <span>{{ 'payment.cardNumber' | translate }}</span>
             <input type="text" class="form-control" id="cardNumber" placeholder="Ej. 4509953566233704"
               inputmode="numeric" maxlength="16" autocomplete="cc-number" required
-              (input)="alEscribirTarjeta('numero', $event)" (blur)="marcarTocado('numero')"
+              (input)="alEscribirTarjeta('numero', $event)"
+              (paste)="alPegarTarjeta('numero', $event)"
+              (blur)="marcarTocado('numero')"
               [attr.aria-invalid]="mostrarErrorTarjeta('numero')" />
             @if (mostrarErrorTarjeta('numero')) {
               <small class="form-error" role="alert">
@@ -156,9 +177,11 @@
 
           <label class="form-group">
             <span>{{ 'payment.cardholderName' | translate }}</span>
-            <input type="text" class="form-control" id="cardholderName" autocomplete="cc-name" required
+            <input type="text" class="form-control" id="cardholderName" maxlength="100" autocomplete="cc-name" required
               [placeholder]="'payment.cardholderPlaceholder' | translate"
-              (input)="alEscribirTarjeta('titular', $event)" (blur)="marcarTocado('titular')"
+              (input)="alEscribirTarjeta('titular', $event)"
+              (paste)="alPegarTarjeta('titular', $event)"
+              (blur)="marcarTocado('titular')"
               [attr.aria-invalid]="mostrarErrorTarjeta('titular')" />
             @if (mostrarErrorTarjeta('titular')) {
               <small class="form-error" role="alert">
@@ -176,7 +199,9 @@
               <input type="text" class="form-control" id="expirationDate" autocomplete="cc-exp"
                 [placeholder]="'payment.expirationPlaceholder' | translate"
                 inputmode="numeric" maxlength="5" required
-                (input)="alEscribirTarjeta('vencimiento', $event)" (blur)="marcarTocado('vencimiento')"
+                (input)="alEscribirTarjeta('vencimiento', $event)"
+                (paste)="alPegarTarjeta('vencimiento', $event)"
+                (blur)="marcarTocado('vencimiento')"
                 [attr.aria-invalid]="mostrarErrorTarjeta('vencimiento')" />
               @if (mostrarErrorTarjeta('vencimiento')) {
                 <small class="form-error" role="alert">
@@ -193,7 +218,9 @@
               <span>{{ 'payment.cvv' | translate }}</span>
               <input type="text" class="form-control" id="securityCode" placeholder="123"
                 inputmode="numeric" maxlength="4" autocomplete="cc-csc" required
-                (input)="alEscribirTarjeta('cvv', $event)" (blur)="marcarTocado('cvv')"
+                (input)="alEscribirTarjeta('cvv', $event)"
+                (paste)="alPegarTarjeta('cvv', $event)"
+                (blur)="marcarTocado('cvv')"
                 [attr.aria-invalid]="mostrarErrorTarjeta('cvv')" />
               @if (mostrarErrorTarjeta('cvv')) {
                 <small class="form-error" role="alert">
@@ -217,7 +244,9 @@
               <input type="text" class="form-control" id="docNumber" placeholder="Ej. 35123456"
                 [attr.inputmode]="esDni() ? 'numeric' : 'text'"
                 [attr.maxlength]="esDni() ? 8 : 20" required
-                (input)="alEscribirTarjeta('numeroDoc', $event)" (blur)="marcarTocado('numeroDoc')"
+                (input)="alEscribirTarjeta('numeroDoc', $event)"
+                (paste)="alPegarTarjeta('numeroDoc', $event)"
+                (blur)="marcarTocado('numeroDoc')"
                 [attr.aria-invalid]="mostrarErrorTarjeta('numeroDoc')" />
               @if (mostrarErrorTarjeta('numeroDoc')) {
                 <small class="form-error" role="alert">
@@ -295,13 +324,12 @@
 
     <aside class="order-summary" aria-labelledby="titulo-resumen">
       <h2 id="titulo-resumen">{{ 'booking.summaryTitle' | translate }}</h2>
-      @if (descuentoVuelo(); as promo) {
+      @if (tipoDescuentoAplicado() === 'PROMOCIONAL' && descuentoVuelo(); as promo) {
         <p class="staff-discount-badge" role="status">
           {{ 'booking.promoFlightBadge' | translate:{ percent: promo.porcentaje } }}
           @if (promo.descripcion) { · {{ promo.descripcion }} }
         </p>
-      }
-      @if (aplicaDescuentoPersonal() && tasaDescuentoPersonal() > 0) {
+      } @else if (tipoDescuentoAplicado() === 'PERSONAL' && descuentoPersonal() > 0) {
         <p class="staff-discount-badge" role="status">
           {{ 'booking.staffDiscountBadge' | translate:{ rate: formatearPorcentaje(tasaDescuentoPersonal()) } }}
         </p>
