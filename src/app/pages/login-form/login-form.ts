@@ -69,6 +69,7 @@ export class LoginForm {
   }
 
   paso2FA = signal(false);
+  mostrarPassword = signal(false);
   email2FA = signal('');
   totpRequerido = signal(false);
   emailRequerido = signal(false);
@@ -79,6 +80,10 @@ export class LoginForm {
   mensajeInfo = signal('');
   mostrarReenviarVerificacion = signal(false);
   reenviando = signal(false);
+
+  toggleMostrarPassword(): void {
+    this.mostrarPassword.update(v => !v);
+  }
 
   iniciarSesion(event: SubmitEvent): void {
     event.preventDefault();
@@ -99,6 +104,7 @@ export class LoginForm {
     this.auth.iniciarSesion(payload).subscribe({
       next: (data) => {
         if (data.requires2fa) {
+          this.mostrarPassword.set(false);
           this.email2FA.set(data.email || this.datos().email);
           this.totpRequerido.set(!!data.totpEnabled);
           this.emailRequerido.set(!!data.twoFactorEnabled);
