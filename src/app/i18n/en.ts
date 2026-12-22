@@ -67,6 +67,8 @@ export const en: Record<TranslationKey, string> = {
   'auth.emailPlaceholder': 'example@email.com',
   'auth.password': 'Password',
   'auth.passwordPlaceholder': 'Enter your password',
+  'auth.showPassword': 'Show password',
+  'auth.hidePassword': 'Hide password',
   'auth.emailRequired': 'Email address is required.',
   'auth.emailInvalid': 'Please enter a valid email address.',
   'auth.passwordRequired': 'Password is required.',

@@ -846,6 +846,58 @@ select.field-input + .field-label,
   line-height: 1.4;
 }
 
+/* Campo de contraseña con botón de visibilidad (ojito) */
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.password-input-wrapper .form-control {
+  padding-right: 46px;
+}
+
+.password-input-wrapper input::-ms-reveal,
+.password-input-wrapper input::-ms-clear {
+  display: none;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm, 8px);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--transition), background-color var(--transition);
+}
+
+.password-toggle-btn:hover {
+  color: var(--accent-text);
+  background: var(--accent-soft, rgba(70, 173, 232, 0.1));
+}
+
+.password-toggle-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.password-toggle-btn svg {
+  width: 19px;
+  height: 19px;
+  pointer-events: none;
+}
+
 @media (max-width: 480px) {
   .container {
     padding: 0 16px;

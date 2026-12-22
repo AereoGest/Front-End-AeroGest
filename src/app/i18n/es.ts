@@ -65,6 +65,8 @@ export const es = {
   'auth.emailPlaceholder': 'ejemplo@correo.com',
   'auth.password': 'Contraseña',
   'auth.passwordPlaceholder': 'Ingresá tu contraseña',
+  'auth.showPassword': 'Mostrar contraseña',
+  'auth.hidePassword': 'Ocultar contraseña',
   'auth.emailRequired': 'El correo electrónico es obligatorio.',
   'auth.emailInvalid': 'Ingresá un correo electrónico válido.',
   'auth.passwordRequired': 'La contraseña es obligatoria.',
