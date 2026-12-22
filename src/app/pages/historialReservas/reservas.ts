@@ -31,6 +31,9 @@ const MOTIVOS_CANCELACION: Record<string, TranslationKey> = {
   'Cancelada por el cliente': 'myBookings.reasonCustomer',
   'Cancelada por la aerolínea': 'myBookings.reasonAirline',
 };
+// El check-in abre 48 horas antes de la salida y cierra 45 minutos antes
+const CHECKIN_ABRE_MS = 48 * 60 * 60 * 1000;
+const CHECKIN_CIERRA_MS = 45 * 60 * 1000;
 
 @Component({
   selector: 'app-reservas',
@@ -268,8 +271,36 @@ export class Reservas implements OnInit {
   }
   // ===================== Check-in online =====================
 
+  /** En qué momento de la ventana de check-in está la reserva, según su primer vuelo. */
+protected estadoCheckin(reserva: Reserva): 'pendiente' | 'abierto' | 'cerrado' {
+  const salida = this.salidaVuelo(reserva);
+  if (!salida) return 'cerrado';
+  const ahora = Date.now();
+  if (ahora < salida.getTime() - CHECKIN_ABRE_MS) return 'pendiente';
+  if (ahora > salida.getTime() - CHECKIN_CIERRA_MS) return 'cerrado';
+  return 'abierto';
+}
+
+protected avisoCheckin(reserva: Reserva): string {
+  if (reserva.estadoReserva !== 'CONFIRMADO' || reserva.fechaCheckIn || this.vueloFinalizado(reserva)) return '';
+  const salida = this.salidaVuelo(reserva)!;
+  switch (this.estadoCheckin(reserva)) {
+    case 'pendiente': {
+      const desde = new Date(salida.getTime() - CHECKIN_ABRE_MS);
+      const dosDigitos = (n: number) => String(n).padStart(2, '0');
+      return this.i18n.t('myBookings.checkinOpensAt', {
+        fecha: `${dosDigitos(desde.getDate())}/${dosDigitos(desde.getMonth() + 1)}`,
+        hora: `${dosDigitos(desde.getHours())}:${dosDigitos(desde.getMinutes())}`,
+      });
+    }
+    case 'abierto':
+      return this.i18n.t('myBookings.checkinOpen');
+    default:
+      return this.i18n.t('myBookings.checkinClosed');
+  }
+}
   protected abrirCheckIn(reserva: Reserva): void {
-    if (reserva.fechaCheckIn || this.checkInEnCurso() !== null) return;
+   if (reserva.fechaCheckIn || this.estadoCheckin(reserva) !== 'abierto' || this.checkInEnCurso() !== null) return;
     this.limpiarMensajes();
     this.errorCheckin.set('');
     this.reservaCheckin.set(reserva);

@@ -494,3 +494,34 @@
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+/* El signo $ no se separa del número al cortar la línea */
+/* Precio con descuento: el final resalta y el anterior queda de referencia */
+.precio-con-descuento {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px 8px;
+}
+
+.precio-anterior {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.precio-etiqueta {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--success-soft, #ecf7ee);
+  color: var(--success, #256b38);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.precio-final {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}

@@ -254,14 +254,14 @@
   border: 1px solid var(--success-border);
 }
 
-.item-precio-wrap {
+.item-precio-bloque {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
 }
 
-.item-precio-original {
+.item-precio-tachado {
   font-size: 13px;
   color: var(--text-muted);
   text-decoration: line-through;

@@ -59,6 +59,9 @@ export class Vuelos implements OnInit {
   protected readonly alertaActiva = signal(true);
   protected readonly alertaError = signal('');
   protected readonly alertaGuardando = signal(false);
+  // Vuelos que ya están en el carrito: id del vuelo → id del ítem del carrito
+  private readonly itemsCarrito = signal<Record<number, number>>({});
+  private readonly carritoEnCurso = signal(false);
 
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
@@ -70,6 +73,7 @@ export class Vuelos implements OnInit {
       this.buscar();
       this.cargarFavoritos();
       this.cargarAlertas();
+      this.cargarCarrito();
 
     });
   }
@@ -115,25 +119,71 @@ export class Vuelos implements OnInit {
     });
   }
 
-  // Agrega 1 pasaje en clase económica y se queda en la página de vuelos.
-  protected agregarAlCarrito(vuelo: Vuelo): void {
+  protected cargarCarrito(): void {
+    if (!this.auth.estaAutenticado()) {
+      this.itemsCarrito.set({});
+      return;
+    }
+    this.carritoService.obtenerMiCarrito().subscribe({
+      next: (carrito) => {
+        const items: Record<number, number> = {};
+        for (const item of carrito.items ?? []) items[item.vueloId] = item.id;
+        this.itemsCarrito.set(items);
+      },
+      error: () => this.itemsCarrito.set({}),
+    });
+  }
+
+  protected enCarrito(vueloId: number | string | undefined): boolean {
+    return this.itemsCarrito()[Number(vueloId)] !== undefined;
+  }
+
+  // Si el vuelo no está en el carrito agrega 1 pasaje en clase económica; si ya está, lo quita.
+  protected toggleCarrito(vuelo: Vuelo): void {
     if (!this.auth.estaAutenticado()) {
       this.mostrarMensaje(this.mensajeError, this.i18n.t('nav.login'));
       return;
     }
+    if (this.carritoEnCurso()) return;
 
-    this.carritoService.agregarItem(Number(vuelo.id), 1, 'ECONOMICA').subscribe({
-      next: () => this.mostrarMensaje(this.mensajeExito, this.i18n.t('common.success')),
-      error: (error: HttpErrorResponse) => {
-        this.mostrarMensaje(this.mensajeError, error.error?.message || this.i18n.t('common.error'));
-      }
+    const vueloId = Number(vuelo.id);
+    const itemId = this.itemsCarrito()[vueloId];
+    const onError = (error: HttpErrorResponse) => {
+      this.carritoEnCurso.set(false);
+      this.mostrarMensaje(this.mensajeError, error.error?.message || this.i18n.t('common.error'));
+    };
+    this.carritoEnCurso.set(true);
+
+    if (itemId !== undefined) {
+      this.carritoService.eliminarItem(itemId).subscribe({
+        next: () => {
+          this.carritoEnCurso.set(false);
+          this.itemsCarrito.update(({ [vueloId]: _, ...resto }) => resto);
+          this.mostrarMensaje(this.mensajeExito, this.i18n.t('flights.removedFromCart'));
+        },
+        error: onError,
+      });
+      return;
+    }
+
+    this.carritoService.agregarItem(vueloId, 1, 'ECONOMICA').subscribe({
+      next: (item) => {
+        this.carritoEnCurso.set(false);
+        this.itemsCarrito.update((items) => ({ ...items, [vueloId]: item.id }));
+        this.mostrarMensaje(this.mensajeExito, this.i18n.t('flights.addedToCart'));
+      },
+      error: onError,
     });
   }
 
-  // Agrega 1 pasaje en clase económica y lleva al carrito.
+  // Agrega 1 pasaje en clase económica y lleva al carrito (si ya estaba, solo lleva al carrito).
   protected elegirVuelo(vuelo: Vuelo): void {
     if (!this.auth.estaAutenticado()) {
       this.mostrarMensaje(this.mensajeError, this.i18n.t('nav.login'));
+      return;
+    }
+    if (this.enCarrito(vuelo.id)) {
+      this.router.navigate(['/carrito']);
       return;
     }
 
@@ -230,7 +280,7 @@ export class Vuelos implements OnInit {
   }
 
   protected agregarDesdeDetalle(vuelo: Vuelo) {
-    this.agregarAlCarrito(vuelo);
+    this.toggleCarrito(vuelo);
     this.cerrarDetalle();
   }
 

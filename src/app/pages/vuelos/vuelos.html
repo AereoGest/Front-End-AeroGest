@@ -115,8 +115,11 @@
             {{ esFavorito(vuelo.id) ? '♥' : '♡' }}
 
           </button>
-            <button type="button" class="btn btn-primary" [title]="'flights.addToCart' | translate" [attr.aria-label]="'flights.addToCart' | translate"
-                (click)="agregarAlCarrito(vuelo)">🛒</button>
+            <button type="button" class="btn btn-primary btn-carrito" [class.activo]="enCarrito(vuelo.id)"
+                [title]="(enCarrito(vuelo.id) ? 'flights.removeFromCart' : 'flights.addToCart') | translate"
+                [attr.aria-label]="(enCarrito(vuelo.id) ? 'flights.removeFromCart' : 'flights.addToCart') | translate"
+                [attr.aria-pressed]="enCarrito(vuelo.id)"
+                (click)="toggleCarrito(vuelo)">🛒</button>
             </div>
           </div>
         </div>
@@ -183,7 +186,7 @@
         <button type="button" class="btn btn-outline btn-alerta-modal" (click)="abrirModalAlerta(v)">
           🔔 {{ (alertaDe(v.id) ? 'flights.alertManage' : 'flights.alertAdd') | translate }}
         </button>
-        <button type="button" class="btn btn-primary" (click)="agregarDesdeDetalle(v)">🛒 {{ 'flights.addToCart' | translate }}</button>
+        <button type="button" class="btn btn-primary" (click)="agregarDesdeDetalle(v)">🛒 {{ (enCarrito(v.id) ? 'flights.removeFromCart' : 'flights.addToCart') | translate }}</button>
       </div>
     </div>
   </div>
