@@ -59,6 +59,7 @@ export class RegistrationForm {
   });
 
   terminos = signal(false);
+  mostrarPassword = signal(false);
   versionTerminosAceptada = signal<number | null>(null);
   versionPrivacidadAceptada = signal<number | null>(null);
   modalLegalAbierto = signal(false);
@@ -69,6 +70,10 @@ export class RegistrationForm {
   registroExitoso = signal(false);
   errorRegistro = signal(false);
   mensajeError = signal('');
+
+  toggleMostrarPassword(): void {
+    this.mostrarPassword.update(v => !v);
+  }
 
   protected alEscribirEmail(evento: Event): void {
     const input = evento.target as HTMLInputElement;
