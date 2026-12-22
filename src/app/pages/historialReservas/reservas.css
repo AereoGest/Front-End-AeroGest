@@ -208,7 +208,15 @@
   text-transform: uppercase;
   color: var(--texto-suave);
 }
-
+.booking-checkin-aviso {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.booking-checkin-aviso[data-estado='abierto'] {
+  color: var(--success, #15803d);
+  font-weight: 600;
+}
 .booking-actions {
   display: flex;
   gap: 8px;

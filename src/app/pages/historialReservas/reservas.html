@@ -116,6 +116,9 @@
               <h2 class="booking-route">{{ 'myBookings.bookingItem' | translate:{ id: reserva.id } }}</h2>
               <p class="booking-details">{{ 'myBookings.ticketsCount' | translate:{ count: reserva.cantidadPasajes } }} · {{ formatearPrecio(reserva.valor) }}</p>
               <span class="estado-badge" [attr.data-estado]="estadoVisual(reserva)">{{ etiquetaReserva(reserva) }}</span>
+              @if (avisoCheckin(reserva); as aviso) {
+              <p class="booking-checkin-aviso" [attr.data-estado]="estadoCheckin(reserva)">{{ aviso }}</p>
+}
               @if (reserva.estadoReserva === 'CANCELADA' && reserva.motivoCancelacion) {
                 <p class="booking-cancelacion">
                   <strong>{{ textoMotivo(reserva.motivoCancelacion) }}</strong>
@@ -133,7 +136,7 @@
                         <div class="booking-actions">
               @if (reserva.estadoReserva === 'CONFIRMADO' && !vueloFinalizado(reserva)) {
                 <button type="button" class="btn btn-dark"
-                  [disabled]="!!reserva.fechaCheckIn || checkInEnCurso() === reserva.id"
+                 [disabled]="!!reserva.fechaCheckIn || estadoCheckin(reserva) !== 'abierto' || checkInEnCurso() === reserva.id"
                   (click)="abrirCheckIn(reserva)">
                   {{ (reserva.fechaCheckIn ? 'myBookings.checkinDone' : 'myBookings.checkin') | translate }}
                 </button>

@@ -157,13 +157,12 @@
 
           <div class="price-summary">
             <div class="price-row">
-            <span>{{ 'seats.baseFlight' | translate }}</span>
-            <span>
+                          <span class="precio-con-descuento">
               @if (porcentajeDescuento > 0) {
-                <s>$ {{ formatearPrecio(precioOriginal * seatsNeeded) }}</s>
-                (-{{ porcentajeDescuento }}%)
+                <s class="precio-anterior">${{ formatearPrecio(precioOriginal * seatsNeeded) }}</s>
+                <span class="precio-etiqueta">-{{ porcentajeDescuento }}%</span>
               }
-              $ {{ formatearPrecio(tarifaBaseTotal) }}
+              <strong class="precio-final">${{ formatearPrecio(tarifaBaseTotal) }}</strong>
             </span>
           </div>
             <div class="price-row">
